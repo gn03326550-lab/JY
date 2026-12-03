@@ -1,404 +1,2269 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ฉลองครบรอบ 18 ปี A-THAILAND / A-THAILAND 18周年慶祝抽獎活動</title>
-  <style>
-    :root {
-      --primary-color: #d32f2f;
-      --gold-color: #ffd700;
-      --dark-gold: #b8860b;
-    }
-    body {
-      margin: 0;
-      padding: 0;
-      font-family: 'Prompt', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-      background: radial-gradient(circle, #2c0000 0%, #110000 100%);
-      color: #fff;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-    .container {
-      width: 100%;
-      max-width: 600px;
-      background: rgba(0, 0, 0, 0.6);
-      border: 3px solid var(--gold-color);
-      border-radius: 20px;
-      padding: 30px 20px;
-      box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
-      text-align: center;
-      box-sizing: border-box;
-      position: relative;
-    }
-    .lang-switch {
-      position: absolute;
-      top: 15px;
-      right: 15px;
-    }
-    .lang-btn {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid var(--gold-color);
-      color: #fff;
-      padding: 5px 12px;
-      font-size: 13px;
-      cursor: pointer;
-      border-radius: 15px;
-      transition: all 0.2s;
-    }
-    .lang-btn.active {
-      background: var(--gold-color);
-      color: #000;
-      font-weight: bold;
-    }
-    h1 {
-      color: var(--gold-color);
-      font-size: 2.2rem;
-      margin-bottom: 5px;
-      text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
-    }
-    .subtitle {
-      font-size: 1.35rem; /* 稍微加大泰文字體 */
-      color: #ffaaaa;
-      margin-bottom: 25px;
-      font-weight: bold;
-      line-height: 1.4;
-    }
-    .prize-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 25px;
-    }
-    @media(min-width: 480px) {
-      .prize-grid { grid-template-columns: repeat(5, 1fr); }
-    }
-    .prize-item {
-      background: rgba(255, 255, 255, 0.08);
-      border: 2px solid transparent;
-      border-radius: 8px;
-      padding: 8px 5px;
-      font-size: 13.5px; /* 放大獎品名稱的泰文字 */
-      transition: all 0.3s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 75px;
-    }
-    .prize-item .num {
-      background: var(--gold-color);
-      color: #000;
-      font-weight: bold;
-      border-radius: 50%;
-      width: 20px;
-      height: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 5px;
-      font-size: 12px;
-    }
-    .prize-item .name {
-      word-break: break-word;
-      line-height: 1.3;
-    }
-    .prize-item.active {
-      background: rgba(211, 47, 47, 0.8);
-      border-color: var(--gold-color);
-      transform: scale(1.05);
-      box-shadow: 0 0 15px var(--gold-color);
-    }
-    .input-group {
-      margin-bottom: 20px;
-    }
-    input[type="text"] {
-      width: 85%;
-      max-width: 300px;
-      padding: 12px 20px;
-      font-size: 18px;
-      border: 2px solid var(--gold-color);
-      border-radius: 25px;
-      background: #222;
-      color: #fff;
-      text-align: center;
-      letter-spacing: 3px;
-      outline: none;
-    }
-    input[type="text"]::placeholder {
-      letter-spacing: 0px;
-      font-size: 14.5px; /* 放大框內提示字 */
-    }
-    input[type="text"]:focus {
-      box-shadow: 0 0 10px var(--gold-color);
-    }
-    .btn-draw {
-      background: linear-gradient(135deg, #ff4500, #d32f2f);
-      color: #fff;
-      border: 2px solid var(--gold-color);
-      padding: 12px 50px;
-      font-size: 19px; /* 放大按鈕字體 */
-      font-weight: bold;
-      border-radius: 25px;
-      cursor: pointer;
-      box-shadow: 0 5px 15px rgba(211, 47, 47, 0.4);
-      transition: all 0.2s ease;
-    }
-    .btn-draw:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 7px 20px rgba(255, 215, 0, 0.4);
-    }
-    .btn-draw:disabled {
-      background: #555;
-      border-color: #888;
-      cursor: not-allowed;
-    }
-    .result-overlay {
-      display: none;
-      position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0,0,0,0.85);
-      z-index: 999;
-      justify-content: center;
-      align-items: center;
-    }
-    .result-box {
-      background: linear-gradient(135deg, #2c0000, #5c0000);
-      border: 4px solid var(--gold-color);
-      border-radius: 20px;
-      padding: 40px 20px;
-      width: 90%;
-      max-width: 400px;
-      text-align: center;
-      animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-    @keyframes popIn {
-      0% { transform: scale(0.5); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .result-title {
-      color: var(--gold-color);
-      font-size: 25px; /* 放大標題 */
-      font-weight: bold;
-      margin-bottom: 15px;
-    }
-    .result-prize {
-      font-size: 21px; /* 放大中獎結果字體 */
-      color: #fff;
-      background: rgba(255,255,255,0.1);
-      padding: 15px;
-      border-radius: 10px;
-      border: 1px dashed var(--gold-color);
-      margin-bottom: 25px;
-    }
-    .btn-close {
-      background: var(--gold-color);
-      color: #000;
-      border: none;
-      padding: 10px 30px;
-      font-size: 17px;
-      font-weight: bold;
-      border-radius: 20px;
-      cursor: pointer;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>金庸群俠傳・倖存者</title>
+<style>
+  :root {
+    --bg-dark: #14110f;
+    --panel-bg: #221c17;
+    --panel-border: #8c6d3f;
+    --gold: #e6b85c;
+    --gold-bright: #ffd97d;
+    --text-main: #f2e6d5;
+    --text-muted: #a6957e;
+    --red: #c93b2b;
+    --green: #3d9956;
+    --blue: #3b7ec9;
+    --purple: #9b59b6;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0; padding: 0;
+    background: var(--bg-dark);
+    color: var(--text-main);
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: 1px solid var(--panel-border);
+    background: linear-gradient(180deg, #3b2f23 0%, #241c14 100%);
+    color: var(--gold-bright);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-weight: bold;
+    transition: transform 0.1s, filter 0.15s;
+  }
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary {
+    background: linear-gradient(180deg, #9e2a1c 0%, #63170e 100%);
+    border-color: var(--gold);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+
+  .screen { display: none; width: 100%; height: 100%; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ================= 主城（南賢居） ================= */
+  #hubScreen {
+    background: radial-gradient(circle at top, #2c2219 0%, #120e0b 100%);
+    padding: 10px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .hub-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel-bg);
+    border: 2px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+  }
+  .hub-title { font-size: 1.15rem; font-weight: bold; color: var(--gold-bright); }
+  .hub-realm { font-size: 0.85rem; color: #ff9d5c; margin-top: 2px; }
+  .res-bar { display: flex; gap: 10px; font-size: 0.9rem; font-weight: bold; }
+  .res-item { background: rgba(0,0,0,0.4); padding: 4px 8px; border-radius: 6px; border: 1px solid #4a3a28; }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .tab-btn {
+    padding: 8px 4px;
+    font-size: 0.9rem;
+    background: #1c1612;
+    color: var(--text-muted);
+  }
+  .tab-btn.active {
+    background: var(--panel-bg);
+    color: var(--gold-bright);
+    border-color: var(--gold);
+    box-shadow: inset 0 2px 0 var(--gold);
+  }
+
+  .tab-content {
+    flex: 1;
+    background: var(--panel-bg);
+    border: 2px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 12px;
+    overflow-y: auto;
+    margin-bottom: 8px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* 門派選擇卡 */
+  .sect-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .sect-card {
+    background: rgba(0,0,0,0.35);
+    border: 2px solid #4a3a28;
+    border-radius: 8px;
+    padding: 8px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .sect-card.selected {
+    border-color: var(--gold-bright);
+    background: rgba(230, 184, 92, 0.14);
+  }
+  .sect-name { font-weight: bold; color: var(--gold-bright); font-size: 0.98rem; }
+  .sect-skill { font-size: 0.78rem; color: #ffad66; margin: 2px 0; }
+  .sect-ult { font-size: 0.75rem; color: #64dfdf; margin: 2px 0; }
+  .sect-bonus { font-size: 0.72rem; color: #7ee081; margin: 2px 0; }
+  .sect-desc { font-size: 0.72rem; color: var(--text-muted); line-height: 1.3; }
+
+  /* 修煉面板 */
+  .stat-card {
+    background: rgba(0,0,0,0.35);
+    border: 1px solid #4a3a28;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stat-info h4 { margin: 0 0 4px 0; color: var(--gold-bright); font-size: 0.98rem; }
+  .stat-info p { margin: 0; font-size: 0.8rem; color: var(--text-muted); }
+  .breakthrough-box {
+    background: linear-gradient(135deg, #331810, #1f140d);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 10px;
+    text-align: center;
+  }
+
+  /* 裝備面板 */
+  .equip-slots {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .slot-box {
+    background: rgba(0,0,0,0.45);
+    border: 1px solid #55422d;
+    border-radius: 8px;
+    padding: 6px 4px;
+    text-align: center;
+    font-size: 0.74rem;
+    min-height: 76px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .slot-title { color: var(--text-muted); font-size: 0.68rem; margin-bottom: 2px; }
+  .bag-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px; font-size: 0.85rem;
+  }
+  .bag-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .item-card {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid #4a3a28;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 0.76rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .r-0 { color: #dcdcdc; border-color: #666; }
+  .r-1 { color: #5cd675; border-color: #2e7d32; }
+  .r-2 { color: #5ca8ff; border-color: #1565c0; }
+  .r-3 { color: #c77dff; border-color: #7b1fa2; }
+  .r-4 { color: #ffd54f; border-color: #ff8f00; box-shadow: inset 0 0 8px rgba(255,213,79,0.2); }
+
+  /* 俠客面板 */
+  .ally-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .ally-card {
+    background: rgba(0,0,0,0.38);
+    border: 1px solid #4a3a28;
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 0.8rem;
+  }
+  .ally-card.equipped { border-color: var(--gold-bright); background: rgba(230,184,92,0.12); }
+
+  .hub-footer {
+    display: flex;
+    gap: 8px;
+  }
+  .btn-start-battle {
+    flex: 1;
+    padding: 12px;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+  }
+
+  /* ================= 戰鬥畫面 ================= */
+  #battleScreen {
+    position: relative;
+    background: #1b2418;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .hud-top {
+    position: absolute;
+    top: 8px; left: 8px; right: 8px;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .xp-bar-wrap {
+    width: 100%;
+    height: 12px;
+    background: rgba(0,0,0,0.7);
+    border: 1px solid var(--gold);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+  .xp-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #2b8cbe, #66c2a4);
+    transition: width 0.15s;
+  }
+  .xp-text {
+    position: absolute;
+    top: -1px; left: 0; right: 0;
+    text-align: center;
+    font-size: 10px;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 1px 1px 1px #000;
+  }
+  /* 內力蓄氣條 */
+  .mp-bar-wrap {
+    width: 100%;
+    height: 11px;
+    background: rgba(0,0,0,0.72);
+    border: 1px solid #48cae4;
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+  .mp-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #0077b6, #90e0ef);
+    transition: width 0.08s linear;
+  }
+  .mp-text {
+    position: absolute;
+    top: -1px; left: 0; right: 0;
+    text-align: center;
+    font-size: 9.5px;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 1px 1px 1px #000;
+  }
+
+  .hud-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    background: rgba(0,0,0,0.58);
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(140,109,63,0.5);
+  }
+  .hud-stats button { pointer-events: auto; padding: 3px 8px; font-size: 0.76rem; }
+
+  .hud-banners {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 0.72rem;
+  }
+  .passive-tag {
+    background: rgba(0,0,0,0.62);
+    border: 1px solid rgba(230,184,92,0.55);
+    color: #ffd97d;
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+  .quest-banner {
+    background: rgba(45, 22, 68, 0.85);
+    border: 1px solid #c77dff;
+    color: #f3d5ff;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: bold;
+  }
+  .hubo-banner {
+    background: rgba(140, 45, 10, 0.88);
+    border: 1px solid #ffb703;
+    color: #ffe8a3;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: bold;
+  }
+
+  /* 彈窗（升級選招 / 結算 / 存檔） */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.82);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+  }
+  .modal-box {
+    background: var(--panel-bg);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 16px;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+  }
+  .upgrade-option {
+    background: rgba(0,0,0,0.45);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .upgrade-option:hover { border-color: var(--gold-bright); background: rgba(230,184,92,0.15); }
+  textarea.save-code {
+    width: 100%; height: 90px;
+    background: #111; color: #7fff94;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px; padding: 6px;
+    font-size: 0.75rem; margin: 8px 0;
+  }
+</style>
 </head>
 <body>
 
-  <div class="container">
-    <!-- 切換語言按鈕 -->
-    <div class="lang-switch">
-      <button id="btnTh" class="lang-btn active" onclick="switchLanguage('th')">ไทย</button>
-      <button id="btnZh" class="lang-btn" onclick="switchLanguage('zh')">中文</button>
+<!-- ==================== 1. 南賢居主城畫面 ==================== -->
+<div id="hubScreen" class="screen active">
+  <div class="hub-header">
+    <div>
+      <div class="hub-title">🏯 南賢居・江湖整裝</div>
+      <div class="hub-realm" id="uiRealm">境界：初入江湖 (一重)</div>
     </div>
-
-    <h1>A-THAILAND</h1>
-    <div class="subtitle" id="textSubtitle">🎉 ฉลองครบรอบ 18 ปี จับฉลากครั้งใหญ่ 🎉</div>
-    
-    <div class="prize-grid" id="prizeGrid"></div>
-
-    <div class="input-group">
-      <input type="text" id="inviteCode" placeholder="กรุณาใส่รหัสจับฉลาก 5 หลักของคุณ" autocomplete="off" inputmode="numeric" pattern="[0-9]*">
-    </div>
-    
-    <button class="btn-draw" id="drawBtn" onclick="startLuckyDraw()">จับฉลากเลย</button>
-  </div>
-
-  <div class="result-overlay" id="resultOverlay">
-    <div class="result-box">
-      <div class="result-title" id="textResultTitle">ยินดีด้วย คุณได้รับรางวัล! 🎁</div>
-      <div class="result-prize" id="resultPrizeName">奖品名称</div>
-      <button class="btn-close" id="textBtnClose" onclick="closeResult()">ยอดเยี่ยมมาก</button>
+    <div class="res-bar">
+      <div class="res-item">💰 <span id="uiSilver">0</span></div>
+      <div class="res-item">📦 <span id="uiChests">0</span></div>
     </div>
   </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('sect')">⚔️ 門派出戰</button>
+    <button class="tab-btn" onclick="switchTab('cultivate')">💊 丹房破階</button>
+    <button class="tab-btn" onclick="switchTab('equip')">🛡️ 神兵行囊</button>
+    <button class="tab-btn" onclick="switchTab('allies')">🤝 江湖俠客</button>
+  </div>
+
+  <div class="tab-content">
+    <!-- 分頁1：門派選擇 -->
+    <div id="tab-sect" class="panel active">
+      <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">
+        屬性簡化為<b>攻擊 / 防禦 / 內力</b>：內力越高，門派絕世大招蓄氣越快，氣滿前搖後自動釋放！
+      </div>
+      <div class="sect-grid" id="sectGrid"></div>
+      <div style="background:rgba(0,0,0,0.3); padding:8px; border-radius:8px; font-size:0.8rem; line-height:1.55;" id="totalStatsSummary"></div>
+    </div>
+
+    <!-- 分頁2：丹房修煉與破階 -->
+    <div id="tab-cultivate" class="panel">
+      <div class="stat-card">
+        <div class="stat-info">
+          <h4>💪 肉身強度 Lv.<span id="lvBody">1</span></h4>
+          <p>提升基礎【攻擊】與【防禦】</p>
+        </div>
+        <button onclick="upgradeStat('body')" id="btnUpBody">服小還丹 (50兩)</button>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <h4>🔥 丹田內力 Lv.<span id="lvSpirit">1</span></h4>
+          <p>提升基礎【內力】，大幅加快大招蓄氣與威力</p>
+        </div>
+        <button onclick="upgradeStat('spirit')" id="btnUpSpirit">服大還丹 (50兩)</button>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <h4>⚡ 筋脈身法 Lv.<span id="lvMeridian">1</span></h4>
+          <p>提升身法【跑速】與普攻【攻速】</p>
+        </div>
+        <button onclick="upgradeStat('meridian')" id="btnUpMeridian">服玉露丸 (50兩)</button>
+      </div>
+
+      <div class="breakthrough-box">
+        <div style="font-weight:bold; color:var(--gold-bright); margin-bottom:4px;" id="btTitle">境界突破：初入江湖 → 二流好手</div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;" id="btReq">需肉身、丹田、筋脈皆達 Lv.5 並服用【築基破階丹】</div>
+        <button class="primary" id="btnBreakthrough" onclick="doBreakthrough()">煉化破階丹突破 (300兩)</button>
+      </div>
+    </div>
+
+    <!-- 分頁3：五部位裝備與開箱 -->
+    <div id="tab-equip" class="panel">
+      <div style="font-size:0.76rem; color:var(--text-muted); margin-bottom:6px;">
+        品階係數：凡品+0% ｜ 良品+10% ｜ 精品+20% ｜ 神兵+30% ｜ 傳說+40%（鞋子主跑速、飾品主內力）
+      </div>
+      <div class="equip-slots" id="equipSlots"></div>
+      <div class="bag-header">
+        <span>行囊神兵 (<span id="bagCount">0</span>/20)</span>
+        <div style="display:flex; gap:6px;">
+          <button class="primary" onclick="openChest()" id="btnOpenChest">開啟寶箱 (0)</button>
+          <button onclick="salvageLowItems()">一鍵熔煉低階</button>
+        </div>
+      </div>
+      <div class="bag-grid" id="bagGrid"></div>
+    </div>
+
+    <!-- 分頁4：俠客助戰 -->
+    <div id="tab-allies" class="panel">
+      <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">
+        最多可攜帶 <b>2 位</b>江湖俠客隨身助戰（點擊招募或上陣）：
+      </div>
+      <div class="ally-grid" id="allyGrid"></div>
+    </div>
+  </div>
+
+  <div class="hub-footer">
+    <button onclick="openSaveModal()">💾 存檔碼</button>
+    <button class="primary btn-start-battle" onclick="startBattle()">⚔️ 踏入江湖（體驗大招與互搏）</button>
+  </div>
+</div>
+
+<!-- ==================== 2. 戰鬥畫布畫面 ==================== -->
+<div id="battleScreen" class="screen">
+  <canvas id="gameCanvas"></canvas>
+  <div class="hud-top">
+    <div class="xp-bar-wrap">
+      <div class="xp-bar-fill" id="hudXpFill"></div>
+      <div class="xp-text" id="hudXpText">Lv.1 (0/10)</div>
+    </div>
+    <div class="mp-bar-wrap">
+      <div class="mp-bar-fill" id="hudMpFill"></div>
+      <div class="mp-text" id="hudMpText">內力蓄氣：0%</div>
+    </div>
+    <div class="hud-stats">
+      <span>❤️ <b id="hudHp">100/100</b></span>
+      <span>⏱️ <b id="hudTime">00:00</b></span>
+      <span>💰 <b id="hudSilver">0</b> | 📦 <b id="hudChests">0</b></span>
+      <button onclick="endBattle(true)">撤退回城</button>
+    </div>
+    <div class="hud-banners" id="hudBanners"></div>
+  </div>
+</div>
+
+<!-- 升級三選一彈窗 -->
+<div id="levelUpModal" class="modal-overlay">
+  <div class="modal-box">
+    <h3 style="color:var(--gold-bright); margin-top:0;">✨ 領悟武學奧義 ✨</h3>
+    <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;" id="slotLockHint"></div>
+    <div id="upgradeOptions"></div>
+    <button id="btnCloseUpgradeModal" style="display:none; width:100%; margin-top:6px;" onclick="closeUpgradeAndAutoRandom()">✕ 關閉選單（由系統自動隨機強化）</button>
+  </div>
+</div>
+
+<!-- 戰鬥結算彈窗 -->
+<div id="resultModal" class="modal-overlay">
+  <div class="modal-box">
+    <h3 style="color:var(--gold-bright); margin-top:0;" id="resTitle">江湖歷練結算</h3>
+    <p id="resSummary" style="line-height:1.6; font-size:0.92rem;"></p>
+    <button class="primary" style="width:100%; padding:10px;" onclick="returnToHub()">帶著戰利品回南賢居</button>
+  </div>
+</div>
+
+<!-- 存檔碼匯出匯入彈窗 -->
+<div id="saveModal" class="modal-overlay">
+  <div class="modal-box">
+    <h3 style="color:var(--gold-bright); margin-top:0;">💾 本地存檔備份碼</h3>
+    <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">遊戲會自動儲存在瀏覽器。複製下方代碼可備份，或貼上代碼覆蓋讀檔：</p>
+    <textarea id="saveCodeArea" class="save-code"></textarea>
+    <div style="display:flex; gap:8px; justify-content:center;">
+      <button onclick="copySaveCode()">複製存檔碼</button>
+      <button class="primary" onclick="importSaveCode()">匯入覆蓋</button>
+      <button onclick="document.getElementById('saveModal').style.display='none'">關閉</button>
+    </div>
+  </div>
+</div>
+
 <script>
-  // 您的 Google Apps Script 網頁應用程式網址
-  const scriptUrl = "https://script.google.com/macros/s/AKfycbyrZAU8dwZnK28pYszpe4D9ppVctznGWhTD_C3mZrYgji99jmJIn5n6nopJgINkBZTE/exec";
+/* ==========================================================================
+   一、存檔與核心數據結構（攻擊/防禦/內力 簡化體系 + 門派大招）
+   ========================================================================== */
+const SAVE_KEY = "jinyong_survivor_save_v4";
 
-  // 【已修改】預設語系改為泰文 'th'
-  let currentLang = 'th';
+const REALMS = [
+  "初入江湖", "二流好手", "一流高手", "先天宗師", "五絕比肩", "武林神話", "破碎虛空"
+];
 
-  const i18n = {
-    zh: {
-      subtitle: "🎉 歡慶 18 周年大抽獎 🎉",
-      placeholder: "請輸入您的５位數抽獎邀請碼",
-      drawBtn: "點我抽獎",
-      resultTitle: "恭喜您中獎了！ 🎁",
-      btnClose: "太棒了",
-      alertEmpty: "請先輸入您的邀請碼！",
-      alertFail: "抽獎失敗：\n",
-      alertError: "系統連線錯誤，請確認網路連線或稍後再試！"
-    },
-    th: {
-      subtitle: "🎉 ฉลองครบรอบ 18 ปี จับฉลากครั้งใหญ่ 🎉",
-      placeholder: "กรุณาใส่รหัสจับฉลาก 5 หลักของคุณ",
-      drawBtn: "จับฉลากเลย",
-      resultTitle: "ยินดีด้วย คุณได้รับรางวัล! 🎁",
-      btnClose: "ยอดเยี่ยมมาก",
-      alertEmpty: "กรุณาใส่รหัสจับฉลากของคุณก่อน!",
-      alertFail: "จับรางวัลไม่สำเร็จ:\n",
-      alertError: "ระบบขัดข้อง กรุณาตรวจสอบอินเทอร์เน็ตหรือลองใหม่อีกครั้ง!"
+const SECTS = [
+  {
+    id: "mingjiao", name: "明教",
+    skill: "九陽護體・聖火令",
+    ultName: "【大招】乾坤九陽爆",
+    ultDesc: "全屏九陽烈焰震飛敵人、吸聚全場寶物並回復25%氣血",
+    bonusText: "係數：內力+20%｜防禦+10%",
+    mults: { atk: 0.05, def: 0.10, mp: 0.20, spd: 0, crit: 0 },
+    desc: "九陽真氣護體回血，大招兼顧全屏清場與聚寶續航。"
+  },
+  {
+    id: "wudang", name: "武當派",
+    skill: "繞身太極劍・兩儀劍氣",
+    ultName: "【大招】真武七截劍陣",
+    ultDesc: "召喚16道巨型太極劍氣繞身高速擴張絞殺，並獲得真氣減傷護盾",
+    bonusText: "係數：內力+25%｜防禦+15%",
+    mults: { atk: 0, def: 0.15, mp: 0.25, spd: 0, crit: 0 },
+    desc: "純內力宗師門派，內力蓄氣極快，劍陣覆蓋全場。"
+  },
+  {
+    id: "gaibang", name: "丐幫",
+    skill: "降龍掌勁・打狗棒掃",
+    ultName: "【大招】亢龍有悔・群龍亂舞",
+    ultDesc: "朝八方同時轟出8條巨型金龍衝擊波，強勢擊退並重創怪群",
+    bonusText: "係數：攻擊+25%｜防禦+10%",
+    mults: { atk: 0.25, def: 0.10, mp: 0, spd: 0, crit: 0 },
+    desc: "剛猛無儔的群戰霸主，大招八龍齊飛清屏極爽。"
+  },
+  {
+    id: "pili", name: "霹靂堂",
+    skill: "烈焰刀氣・霹靂雷火彈",
+    ultName: "【大招】天雷地火大轟炸",
+    ultDesc: "在怪群密集處連續落下12枚超大範圍雷火霹靂彈連環引爆",
+    bonusText: "係數：攻擊+15%｜內力+15%｜爆擊+5%",
+    mults: { atk: 0.15, def: 0, mp: 0.15, spd: 0, crit: 0.05 },
+    desc: "範圍爆破專家，大招全場連環轟炸視覺最震撼。"
+  },
+  {
+    id: "wuyue", name: "五嶽劍派",
+    skill: "五嶽追魂劍・破氣式",
+    ultName: "【大招】萬劍歸宗・九劍齊發",
+    ultDesc: "瞬間向四周連射36道高穿透五色破甲劍氣，點殺精英與頭目",
+    bonusText: "係數：攻擊+12%｜內力+15%｜跑速+10%｜爆擊+8%",
+    mults: { atk: 0.12, def: 0, mp: 0.15, spd: 0.10, crit: 0.08 },
+    desc: "高頻靈動劍派，大招萬劍齊發專剋密集獸潮與強敵。"
+  }
+];
+
+const ALLIES_DATA = [
+  { id: "linghu", name: "令狐沖", skill: "獨孤九劍", desc: "每隔2.2秒斬出青白破氣劍弧", cost: 400 },
+  { id: "hufei", name: "胡斐", skill: "胡家刀法", desc: "近身快速揮出霸道刀氣擊退敵人", cost: 350 },
+  { id: "tian", name: "田伯光", skill: "狂風刀法", desc: "提升主角10%跑速並協助斬擊", cost: 300 },
+  { id: "zhang", name: "張無忌", skill: "九陽真氣", desc: "提升主角15%內力加成並灼燒近身敵", cost: 600 },
+  { id: "duanyu", name: "段譽", skill: "六脈神劍", desc: "遠程射出六色無形劍氣點殺強敵", cost: 550 },
+  { id: "wang", name: "王語嫣", skill: "武學指點", desc: "提升25%銀兩掉落與10%爆擊率", cost: 500 }
+];
+
+const SLOT_NAMES = {
+  weapon: "武器", helmet: "頭盔", armor: "裝甲", accessory: "飾品", boots: "鞋子"
+};
+
+// 裝備分工：武器主攻擊、頭盔/裝甲主防禦、飾品主內力、鞋子主跑速
+const ITEM_ARCHETYPES = {
+  weapon: [
+    { name: "玄鐵重劍", focus: "atk" },
+    { name: "屠龍寶刀", focus: "atk" },
+    { name: "倚天寶劍", focus: "atk" },
+    { name: "打狗綠玉杖", focus: "atk" }
+  ],
+  helmet: [
+    { name: "紫金戰盔", focus: "def" },
+    { name: "玄鐵重盔", focus: "def" },
+    { name: "逍遙綸巾", focus: "def" }
+  ],
+  armor: [
+    { name: "軟蝟寶甲", focus: "def" },
+    { name: "烏蠶寶衣", focus: "def" },
+    { name: "金絲連環甲", focus: "def" }
+  ],
+  accessory: [
+    { name: "聖火令", focus: "mp" },
+    { name: "翡翠內功玉佩", focus: "mp" },
+    { name: "神木王鼎", focus: "mp" },
+    { name: "七寶真氣戒", focus: "mp" }
+  ],
+  boots: [
+    { name: "踏雪無痕履", focus: "spd" },
+    { name: "凌波微步靴", focus: "spd" },
+    { name: "神行百變靴", focus: "spd" }
+  ]
+};
+
+// 品階係數：白(0)、綠(0.1)、藍(0.2)、紫(0.3)、金(0.4)
+const RARITIES = [
+  { name: "凡品", coeff: 0.0, cls: "r-0" },
+  { name: "良品", coeff: 0.1, cls: "r-1" },
+  { name: "精品", coeff: 0.2, cls: "r-2" },
+  { name: "神兵", coeff: 0.3, cls: "r-3" },
+  { name: "傳說", coeff: 0.4, cls: "r-4" }
+];
+
+// 局內強化池：最多鎖定 5 格，每項最高 10 等，每級 +5%（滿級 +50%）
+const PASSIVE_POOL = [
+  { id: "p_atk", name: "神力心訣", desc: "攻擊係數 +5%（最高10等共+50%）" },
+  { id: "p_def", name: "金鐘護體", desc: "防禦係數 +5%（最高10等共+50%）" },
+  { id: "p_mp",  name: "北冥納氣", desc: "內力係數 +5%，大幅加快大招蓄氣" },
+  { id: "p_spd", name: "神行百變", desc: "移動速度 +5%（最高10等共+50%）" },
+  { id: "p_crit", name: "會心一擊", desc: "爆擊率 +5%（最高10等共+50%）" },
+  { id: "p_aspd", name: "唯快不破", desc: "普通招式攻速 +5%（最高10等共+50%）" },
+  { id: "p_hp",  name: "易筋洗髓", desc: "氣血上限 +5% 並回復氣血（最高10等）" }
+];
+
+let saveData = {
+  silver: 150,
+  chests: 3,
+  selectedSect: "mingjiao",
+  realm: 0,
+  stats: { body: 1, spirit: 1, meridian: 1 },
+  equipped: { weapon: null, helmet: null, armor: null, accessory: null, boots: null },
+  bag: [],
+  unlockedAllies: ["linghu"],
+  activeAllies: ["linghu"]
+};
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      saveData = Object.assign(saveData, parsed);
     }
+  } catch (e) { console.error(e); }
+}
+
+function saveGame() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  } catch (e) { console.error(e); }
+}
+
+/* ==========================================================================
+   二、屬性計算與主城 UI 渲染
+   ========================================================================== */
+function getPlayerTotalStats() {
+  const realmMult = 1 + saveData.realm * 0.3;
+  const baseAtk = (16 + (saveData.stats.body - 1) * 5) * realmMult;
+  const baseDef = (5 + (saveData.stats.body - 1) * 2.5) * realmMult;
+  const baseMp  = (100 + (saveData.stats.spirit - 1) * 20) * realmMult;
+  const baseSpd = 2.75 + Math.min(1.8, (saveData.stats.meridian - 1) * 0.06);
+  const baseAspd = 1.0 + (saveData.stats.meridian - 1) * 0.03;
+  let maxHp = Math.floor((140 + (saveData.stats.body - 1) * 24 + (saveData.stats.spirit - 1) * 10) * realmMult);
+
+  const sectObj = SECTS.find(s => s.id === saveData.selectedSect) || SECTS[0];
+  let coeffAtk = sectObj.mults.atk;
+  let coeffDef = sectObj.mults.def;
+  let coeffMp  = sectObj.mults.mp;
+  let coeffSpd = sectObj.mults.spd;
+  let critRate = 0.06 + sectObj.mults.crit;
+
+  Object.values(saveData.equipped).forEach(item => {
+    if (!item) return;
+    maxHp += item.hp || 0;
+    coeffAtk += item.cAtk || 0;
+    coeffDef += item.cDef || 0;
+    coeffMp  += item.cMp || 0;
+    coeffSpd += item.cSpd || 0;
+  });
+
+  if (saveData.activeAllies.includes("tian")) coeffSpd += 0.10;
+  if (saveData.activeAllies.includes("zhang")) coeffMp += 0.15;
+  if (saveData.activeAllies.includes("wang")) critRate += 0.10;
+
+  return {
+    baseAtk, baseDef, baseMp, baseSpd, baseAspd,
+    coeffAtk: Number(coeffAtk.toFixed(2)),
+    coeffDef: Number(coeffDef.toFixed(2)),
+    coeffMp: Number(coeffMp.toFixed(2)),
+    coeffSpd: Number(coeffSpd.toFixed(2)),
+    atk: Math.round(baseAtk * (1 + coeffAtk)),
+    def: Math.round(baseDef * (1 + coeffDef)),
+    mp: Math.round(baseMp * (1 + coeffMp)),
+    spd: Number((baseSpd * (1 + coeffSpd)).toFixed(2)),
+    aspd: Number(baseAspd.toFixed(2)),
+    critRate: Number(Math.min(0.85, critRate).toFixed(2)),
+    critDmg: 1.65,
+    maxHp: Math.round(maxHp)
+  };
+}
+
+function renderHub() {
+  const realmName = REALMS[Math.min(saveData.realm, REALMS.length - 1)];
+  document.getElementById("uiRealm").innerText = `境界：${realmName} (第${saveData.realm + 1}重)`;
+  document.getElementById("uiSilver").innerText = saveData.silver;
+  document.getElementById("uiChests").innerText = saveData.chests;
+
+  const sectGrid = document.getElementById("sectGrid");
+  sectGrid.innerHTML = "";
+  SECTS.forEach(s => {
+    const div = document.createElement("div");
+    div.className = `sect-card ${saveData.selectedSect === s.id ? "selected" : ""}`;
+    div.onclick = () => { saveData.selectedSect = s.id; saveGame(); renderHub(); };
+    div.innerHTML = `
+      <div class="sect-name">${s.name}</div>
+      <div class="sect-skill">普招：${s.skill}</div>
+      <div class="sect-ult">${s.ultName}</div>
+      <div class="sect-bonus">${s.bonusText}</div>
+      <div class="sect-desc">${s.ultDesc}</div>
+    `;
+    sectGrid.appendChild(div);
+  });
+
+  const st = getPlayerTotalStats();
+  const chargeSec = Math.max(2.5, (100 / (9 * (1 + st.coeffMp * 1.4 + (st.mp - 100) / 220)))).toFixed(1);
+  document.getElementById("totalStatsSummary").innerHTML = `
+    <b style="color:var(--gold-bright);">當前綜合戰力面板：</b><br>
+    氣血上限：${st.maxHp} ｜ 爆擊率：${Math.round(st.critRate * 100)}%<br>
+    攻擊力：<b>${st.atk}</b> (+${Math.round(st.coeffAtk*100)}%) ｜ 防禦力：<b>${st.def}</b> (+${Math.round(st.coeffDef*100)}%)<br>
+    丹田內力：<b>${st.mp}</b> (+${Math.round(st.coeffMp*100)}%，約 <b>${chargeSec}秒</b> 蓄滿大招)<br>
+    移動速度：<b>${st.spd}</b> (+${Math.round(st.coeffSpd*100)}%) ｜ 出招攻速：${Math.round(st.aspd * 100)}%
+  `;
+
+  ["body", "spirit", "meridian"].forEach(k => {
+    const lv = saveData.stats[k];
+    const cost = lv * 40;
+    const cap = (saveData.realm + 1) * 5;
+    document.getElementById(`lv${k.charAt(0).toUpperCase() + k.slice(1)}`).innerText = `${lv}/${cap}`;
+    const btn = document.getElementById(`btnUp${k.charAt(0).toUpperCase() + k.slice(1)}`);
+    if (lv >= cap) {
+      btn.innerText = "已達瓶頸(需破階)";
+      btn.disabled = true;
+    } else {
+      btn.innerText = `服丹修煉 (${cost}兩)`;
+      btn.disabled = saveData.silver < cost;
+    }
+  });
+
+  const cap = (saveData.realm + 1) * 5;
+  const btCost = (saveData.realm + 1) * 250;
+  const nextRealm = REALMS[Math.min(saveData.realm + 1, REALMS.length - 1)];
+  const canBt = saveData.stats.body >= cap && saveData.stats.spirit >= cap && saveData.stats.meridian >= cap && saveData.silver >= btCost;
+  document.getElementById("btTitle").innerText = `境界突破：${realmName} → ${nextRealm}`;
+  document.getElementById("btReq").innerText = `需肉身、丹田、筋脈皆達 Lv.${cap} 並服用【破階丹】`;
+  const btnBt = document.getElementById("btnBreakthrough");
+  btnBt.innerText = `煉化破階丹 (${btCost}兩)`;
+  btnBt.disabled = !canBt;
+
+  const slotsEl = document.getElementById("equipSlots");
+  slotsEl.innerHTML = "";
+  Object.keys(SLOT_NAMES).forEach(slot => {
+    const item = saveData.equipped[slot];
+    const div = document.createElement("div");
+    div.className = `slot-box ${item ? RARITIES[item.rarity].cls : ""}`;
+    div.innerHTML = item
+      ? `<div class="slot-title">${SLOT_NAMES[slot]}</div><b>${item.name}</b><div style="font-size:0.66rem;">${item.summary}</div>`
+      : `<div class="slot-title">${SLOT_NAMES[slot]}</div><span style="color:#555;">空缺</span>`;
+    slotsEl.appendChild(div);
+  });
+
+  document.getElementById("bagCount").innerText = saveData.bag.length;
+  const btnChest = document.getElementById("btnOpenChest");
+  btnChest.innerText = `開啟寶箱 (${saveData.chests})`;
+  btnChest.disabled = saveData.chests <= 0 || saveData.bag.length >= 20;
+
+  const bagGrid = document.getElementById("bagGrid");
+  bagGrid.innerHTML = "";
+  saveData.bag.forEach((item, idx) => {
+    const r = RARITIES[item.rarity];
+    const div = document.createElement("div");
+    div.className = `item-card ${r.cls}`;
+    div.innerHTML = `
+      <div>
+        <div><b>[${r.name}] ${item.name}</b></div>
+        <div style="font-size:0.68rem; color:#ccc;">${SLOT_NAMES[item.slot]}・${item.summary}</div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:3px;">
+        <button style="padding:2px 6px; font-size:0.72rem;" onclick="equipItem(${idx})">裝備</button>
+        <button style="padding:2px 6px; font-size:0.72rem;" onclick="sellItem(${idx})">熔煉</button>
+      </div>
+    `;
+    bagGrid.appendChild(div);
+  });
+
+  const allyGrid = document.getElementById("allyGrid");
+  allyGrid.innerHTML = "";
+  ALLIES_DATA.forEach(a => {
+    const unlocked = saveData.unlockedAllies.includes(a.id);
+    const active = saveData.activeAllies.includes(a.id);
+    const div = document.createElement("div");
+    div.className = `ally-card ${active ? "equipped" : ""}`;
+    let btnHtml = "";
+    if (!unlocked) {
+      btnHtml = `<button style="width:100%; margin-top:6px;" onclick="unlockAlly('${a.id}', ${a.cost})" ${saveData.silver < a.cost ? "disabled" : ""}>結交 (${a.cost}兩)</button>`;
+    } else {
+      btnHtml = `<button style="width:100%; margin-top:6px;" class="${active ? "primary" : ""}" onclick="toggleAlly('${a.id}')">${active ? "✓ 出戰中 (點擊下陣)" : "派遣出戰"}</button>`;
+    }
+    div.innerHTML = `
+      <div style="font-weight:bold; color:var(--gold-bright);">${a.name} <span style="font-size:0.72rem; color:#ffad66;">[${a.skill}]</span></div>
+      <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">${a.desc}</div>
+      ${btnHtml}
+    `;
+    allyGrid.appendChild(div);
+  });
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll(".tab-btn").forEach((b, i) => {
+    const keys = ["sect", "cultivate", "equip", "allies"];
+    b.classList.toggle("active", keys[i] === tabName);
+  });
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.getElementById(`tab-${tabName}`).classList.add("active");
+}
+
+function upgradeStat(key) {
+  const lv = saveData.stats[key];
+  const cap = (saveData.realm + 1) * 5;
+  const cost = lv * 40;
+  if (lv < cap && saveData.silver >= cost) {
+    saveData.silver -= cost;
+    saveData.stats[key]++;
+    saveGame();
+    renderHub();
+  }
+}
+
+function doBreakthrough() {
+  const cap = (saveData.realm + 1) * 5;
+  const cost = (saveData.realm + 1) * 250;
+  if (saveData.stats.body >= cap && saveData.stats.spirit >= cap && saveData.stats.meridian >= cap && saveData.silver >= cost) {
+    saveData.silver -= cost;
+    saveData.realm++;
+    saveGame();
+    renderHub();
+  }
+}
+
+function openChest() {
+  if (saveData.chests <= 0 || saveData.bag.length >= 20) return;
+  saveData.chests--;
+  const slots = Object.keys(SLOT_NAMES);
+  const slot = slots[Math.floor(Math.random() * slots.length)];
+
+  // 高品質機率下修：白 52% | 綠 28% | 藍 13% | 紫 5.5% | 金 1.5%
+  const roll = Math.random();
+  let rarity = 0;
+  if (roll >= 0.985) rarity = 4;
+  else if (roll >= 0.93) rarity = 3;
+  else if (roll >= 0.80) rarity = 2;
+  else if (roll >= 0.52) rarity = 1;
+  else rarity = 0;
+
+  const coeff = RARITIES[rarity].coeff; // 0, 0.1, 0.2, 0.3, 0.4
+  const pool = ITEM_ARCHETYPES[slot];
+  const arch = pool[Math.floor(Math.random() * pool.length)];
+
+  const item = {
+    slot, rarity, name: arch.name,
+    hp: 0, cAtk: 0, cDef: 0, cMp: 0, cSpd: 0
   };
 
-  const prizes = [
-    { id: 1, zh: "1.Redmi Headphone Neo", th: "1.Redmi Headphone Neo" },
-    { id: 2, zh: "2.xdobo X8 II 藍牙喇叭", th: "2.xdobo X8 II" },
-    { id: 3, zh: "3.Xiaomi 藍牙喇叭", th: "3.Xiaomi Speaker Essential" },
-    { id: 4, zh: "4.Xiaomi 行動電源 10000", th: "4.Xiaomi Power Bank 10000" },
-    { id: 5, zh: "5.Ronever 防水喇叭", th: "5.Ronever Speaker IPX4" },
-    { id: 6, zh: "6.ANC 無線藍牙耳機", th: "6.ANC Wireless Earbuds" },
-    { id: 7, zh: "7.卡通造型行動電源", th: "7.พาวเวอร์แบงค์ลายการ์ตูน" },
-    { id: 8, zh: "8.G'FIVE 行動電源", th: "8.G'FIVE Power Bank" },
-    { id: 9, zh: "9.REMAX 行動電源", th: "9.REMAX Power Bank" },
-    { id: 10, zh: "10.ANFAST 行動電源", th: "10.ANFAST Power Bank" }
-  ];
+  const baseHpBonus = Math.round((14 + rarity * 16) * (1 + saveData.realm * 0.2));
+  const pctText = coeff > 0 ? `+${Math.round(coeff * 100)}%` : "+0%(凡品)";
 
-  function renderUI() {
-    document.getElementById('textSubtitle').innerText = i18n[currentLang].subtitle;
-    document.getElementById('inviteCode').placeholder = i18n[currentLang].placeholder;
-    document.getElementById('drawBtn').innerText = i18n[currentLang].drawBtn;
-    document.getElementById('textResultTitle').innerText = i18n[currentLang].resultTitle;
-    document.getElementById('textBtnClose').innerText = i18n[currentLang].btnClose;
+  if (arch.focus === "atk") {
+    item.cAtk = coeff;
+    item.hp = Math.round(baseHpBonus * 0.4);
+    item.summary = `攻擊${pctText}`;
+  } else if (arch.focus === "def") {
+    item.cDef = coeff;
+    item.hp = baseHpBonus;
+    item.summary = `防禦${pctText} 血+${item.hp}`;
+  } else if (arch.focus === "mp") {
+    item.cMp = coeff;
+    item.hp = Math.round(baseHpBonus * 0.5);
+    item.summary = `內力${pctText}`;
+  } else if (arch.focus === "spd") {
+    item.cSpd = Number((coeff * 0.8).toFixed(2));
+    item.hp = Math.round(baseHpBonus * 0.4);
+    item.summary = `跑速+${Math.round(item.cSpd * 100)}%`;
+  }
 
-    const prizeGrid = document.getElementById('prizeGrid');
-    prizeGrid.innerHTML = '';
-    prizes.forEach(prize => {
-      const div = document.createElement('div');
-      div.className = 'prize-item';
-      div.id = `prize-${prize.id}`;
-      const displayName = currentLang === 'zh' ? prize.zh : prize.th;
-      div.innerHTML = `<span class="num">${prize.id}</span><span class="name">${displayName}</span>`;
-      prizeGrid.appendChild(div);
+  saveData.bag.push(item);
+  saveGame();
+  renderHub();
+}
+
+function equipItem(idx) {
+  const item = saveData.bag[idx];
+  const old = saveData.equipped[item.slot];
+  saveData.equipped[item.slot] = item;
+  saveData.bag.splice(idx, 1);
+  if (old) saveData.bag.push(old);
+  saveGame();
+  renderHub();
+}
+
+function sellItem(idx) {
+  const item = saveData.bag[idx];
+  saveData.silver += (item.rarity + 1) * 25;
+  saveData.bag.splice(idx, 1);
+  saveGame();
+  renderHub();
+}
+
+function salvageLowItems() {
+  let gained = 0;
+  saveData.bag = saveData.bag.filter(item => {
+    if (item.rarity <= 1) {
+      gained += (item.rarity + 1) * 25;
+      return false;
+    }
+    return true;
+  });
+  saveData.silver += gained;
+  saveGame();
+  renderHub();
+}
+
+function unlockAlly(id, cost) {
+  if (saveData.silver >= cost && !saveData.unlockedAllies.includes(id)) {
+    saveData.silver -= cost;
+    saveData.unlockedAllies.push(id);
+    if (saveData.activeAllies.length < 2) saveData.activeAllies.push(id);
+    saveGame();
+    renderHub();
+  }
+}
+
+function toggleAlly(id) {
+  if (saveData.activeAllies.includes(id)) {
+    saveData.activeAllies = saveData.activeAllies.filter(a => a !== id);
+  } else {
+    if (saveData.activeAllies.length >= 2) saveData.activeAllies.shift();
+    saveData.activeAllies.push(id);
+  }
+  saveGame();
+  renderHub();
+}
+
+function openSaveModal() {
+  document.getElementById("saveCodeArea").value = btoa(encodeURIComponent(JSON.stringify(saveData)));
+  document.getElementById("saveModal").style.display = "flex";
+}
+
+function copySaveCode() {
+  const area = document.getElementById("saveCodeArea");
+  area.select();
+  document.execCommand("copy");
+  alert("存檔碼已複製到剪貼簿！");
+}
+
+function importSaveCode() {
+  try {
+    const raw = decodeURIComponent(atob(document.getElementById("saveCodeArea").value.trim()));
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.stats) {
+      saveData = parsed;
+      saveGame();
+      renderHub();
+      document.getElementById("saveModal").style.display = "none";
+      alert("存檔匯入成功！");
+    }
+  } catch (e) {
+    alert("存檔碼格式錯誤！");
+  }
+}
+
+/* ==========================================================================
+   三、戰鬥引擎（迴廊、內力大招前搖與冷卻、老頑童奇遇、半吊子的左右互搏）
+   ========================================================================== */
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+let battleRunning = false;
+let animFrameId = null;
+
+let ARENA_HALF_W = 900;
+let ARENA_HALF_H = 900;
+
+function wrapCoord(val, halfSize) {
+  const full = halfSize * 2;
+  if (val > halfSize) return val - full;
+  if (val < -halfSize) return val + full;
+  return val;
+}
+
+function getWrappedDelta(fromX, fromY, toX, toY) {
+  let dx = toX - fromX;
+  let dy = toY - fromY;
+  const fullW = ARENA_HALF_W * 2;
+  const fullH = ARENA_HALF_H * 2;
+  if (dx > ARENA_HALF_W) dx -= fullW;
+  else if (dx < -ARENA_HALF_W) dx += fullW;
+  if (dy > ARENA_HALF_H) dy -= fullH;
+  else if (dy < -ARENA_HALF_H) dy += fullH;
+  return { dx, dy, dist: Math.hypot(dx, dy) };
+}
+
+const keys = {};
+window.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+let joyActive = false, joyOrigin = { x: 0, y: 0 }, joyVec = { x: 0, y: 0 };
+canvas.addEventListener("touchstart", e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  joyActive = true;
+  joyOrigin = { x: t.clientX, y: t.clientY };
+  joyVec = { x: 0, y: 0 };
+}, { passive: false });
+
+canvas.addEventListener("touchmove", e => {
+  e.preventDefault();
+  if (!joyActive) return;
+  const t = e.touches[0];
+  const dx = t.clientX - joyOrigin.x;
+  const dy = t.clientY - joyOrigin.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist > 5) {
+    joyVec = { x: dx / Math.max(dist, 40), y: dy / Math.max(dist, 40) };
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchend", () => { joyActive = false; joyVec = { x: 0, y: 0 }; });
+
+let gameState = null;
+
+function startBattle() {
+  document.getElementById("hubScreen").classList.remove("active");
+  document.getElementById("battleScreen").classList.add("active");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  ARENA_HALF_W = Math.max(600, Math.round(canvas.width * 1.5));
+  ARENA_HALF_H = Math.max(600, Math.round(canvas.height * 1.5));
+
+  const st = getPlayerTotalStats();
+  gameState = {
+    time: 0,
+    lastTime: performance.now(),
+    player: {
+      x: 0, y: 0,
+      hp: st.maxHp, maxHp: st.maxHp,
+      baseStats: st,
+      facing: { x: 1, y: 0 },
+      lv: 1, xp: 0, nextXp: 10,
+      silverEarned: 0,
+      chestsEarned: 0,
+      kills: 0,
+      skills: {
+        yequan: 1,
+        sectMain: 1,
+        sectSub: 0
+      },
+      // 最多 5 格被動，每項最高 10 級（每級 +5%）
+      passives: {},
+      // 內力大招狀態機：charging（蓄氣中） / windup（前搖聚氣0.45秒） / cooldown（冷卻2.5秒）
+      ult: {
+        energy: 45, // 開場先給45%內力方便快速體驗第一發大招
+        state: "charging",
+        timer: 0,
+        shieldTimer: 0
+      },
+      // 半吊子的左右互搏（持續時間內，大招有 25% 機率 0.2 秒後二連發）
+      huboTimer: 0,
+      pendingEchoTimers: [],
+      timers: { yequan: 0, sectMain: 0, sectSub: 0, ally0: 0, ally1: 0, regen: 0 }
+    },
+    // 老頑童周伯通奇遇系統（任務結束冷卻5分鐘、場上停留1分鐘離開、場上唯一）
+    zhouEvent: {
+      nextKillMilestone: 35,
+      cooldownTimer: 0,      // 任務完成後的冷卻時間（秒，300 = 5分鐘）
+      npc: null,             // { x, y, pulse, lifeTimer }（停留60秒離開）
+      activeQuest: null      // { type: 'mobs'|'elites'|'silver', desc, progress, target }
+    },
+    enemies: [],
+    projectiles: [],
+    effects: [],
+    drops: [],
+    specialItems: [],
+    floatTexts: [],
+    spawnTimer: 0,
+    bossTimer: 0,
+    specialTimer: 4
+  };
+
+  spawnSpecialItem("magnet", 140, -60);
+  spawnSpecialItem("heart", -130, 80);
+  spawnSpecialItem("trap", 180, 140);
+
+  updateTopBanners();
+  battleRunning = true;
+  animFrameId = requestAnimationFrame(battleLoop);
+}
+
+// 取得主角「即時戰鬥屬性」（每級強化 +5%，最高 10 等共 +50%）
+function getLiveCombatStats() {
+  const p = gameState.player;
+  const b = p.baseStats;
+  const lvCoeff = (p.lv - 1) * 0.05;
+
+  const pAtkLv  = p.passives["p_atk"] || 0;
+  const pDefLv  = p.passives["p_def"] || 0;
+  const pMpLv   = p.passives["p_mp"] || 0;
+  const pSpdLv  = p.passives["p_spd"] || 0;
+  const pCritLv = p.passives["p_crit"] || 0;
+  const pAspdLv = p.passives["p_aspd"] || 0;
+
+  const atk  = b.baseAtk * (1 + b.coeffAtk + lvCoeff + pAtkLv * 0.05);
+  const def  = b.baseDef * (1 + b.coeffDef + lvCoeff * 0.5 + pDefLv * 0.05);
+  const mp   = b.baseMp  * (1 + b.coeffMp  + lvCoeff + pMpLv  * 0.05);
+  const spd  = b.baseSpd * (1 + b.coeffSpd + pSpdLv * 0.05);
+  const aspd = b.baseAspd * (1 + pAspdLv * 0.05);
+  const critRate = Math.min(0.90, b.critRate + pCritLv * 0.05);
+
+  return { atk, def, mp, spd, aspd, critRate, critDmg: b.critDmg, pMpLv };
+}
+
+function updateTopBanners() {
+  const p = gameState.player;
+  const keys = Object.keys(p.passives);
+  const container = document.getElementById("hudBanners");
+  let html = "";
+
+  if (keys.length === 0) {
+    html += `<span class="passive-tag" style="opacity:0.75;">強化槽：0/5 空位</span>`;
+  } else {
+    html += keys.map(k => {
+      const info = PASSIVE_POOL.find(item => item.id === k);
+      return `<span class="passive-tag">${info.name} Lv.${p.passives[k]}/10</span>`;
+    }).join("") + `<span class="passive-tag" style="color:#aaa;">(${keys.length}/5)</span>`;
+  }
+
+  if (gameState.zhouEvent.activeQuest) {
+    const q = gameState.zhouEvent.activeQuest;
+    html += `<span class="quest-banner">🤪 老頑童考驗：${q.desc} (${Math.min(q.progress, q.target)}/${q.target})</span>`;
+  }
+
+  if (p.huboTimer > 0) {
+    html += `<span class="hubo-banner">☯️ 半吊子的左右互搏 (25%大招二連發)：${Math.ceil(p.huboTimer)}s</span>`;
+  }
+
+  container.innerHTML = html;
+}
+
+function spawnSpecialItem(type, forceX = null, forceY = null) {
+  const p = gameState.player;
+  const x = forceX !== null ? forceX : wrapCoord(p.x + (Math.random() - 0.5) * ARENA_HALF_W * 1.6, ARENA_HALF_W);
+  const y = forceY !== null ? forceY : wrapCoord(p.y + (Math.random() - 0.5) * ARENA_HALF_H * 1.6, ARENA_HALF_H);
+  gameState.specialItems.push({ type, x, y, pulse: 0 });
+}
+
+function getEnemyScale(tier) {
+  const pLv = gameState.player.lv;
+  const realmScale = 1 + saveData.realm * 0.35;
+  if (tier === "mob") return realmScale * (1 + pLv * 0.5 * 0.07);
+  if (tier === "elite") return realmScale * (1 + pLv * 0.8 * 0.10);
+  return realmScale * (1 + pLv * 1.3 * 0.12);
+}
+
+function spawnElitePack(centerX, centerY) {
+  const mult = getEnemyScale("elite");
+  const eliteNames = ["青翼蝠王", "金毛獅王", "白眉鷹王", "紫衫龍王", "玄冥二老"];
+  for (let i = 0; i < 5; i++) {
+    const ang = (Math.PI * 2 / 5) * i;
+    const dist = 115;
+    const ex = wrapCoord(centerX + Math.cos(ang) * dist, ARENA_HALF_W);
+    const ey = wrapCoord(centerY + Math.sin(ang) * dist, ARENA_HALF_H);
+    gameState.enemies.push({
+      x: ex, y: ey,
+      name: eliteNames[i % eliteNames.length],
+      hp: 340 * mult, maxHp: 340 * mult,
+      spd: 92, dmg: 26 * mult, r: 22,
+      color: "#9b5de5", isElite: true, isBoss: false
+    });
+  }
+}
+
+function addFloatText(x, y, text, color = "#fff", size = 14) {
+  if (gameState.floatTexts.length > 50) gameState.floatTexts.shift();
+  gameState.floatTexts.push({ x, y, text, color, size, life: 0.82 });
+}
+
+function dealDamage(enemy, rawDmg, liveSt, isCritAllowed = true) {
+  let finalDmg = rawDmg;
+  let isCrit = false;
+  if (isCritAllowed && Math.random() < liveSt.critRate) {
+    isCrit = true;
+    finalDmg *= liveSt.critDmg;
+  }
+  enemy.hp -= finalDmg;
+  if (isCrit) {
+    addFloatText(
+      enemy.x + (Math.random() - 0.5) * 16,
+      enemy.y - enemy.r - 6,
+      `暴! ${Math.round(finalDmg)}`,
+      "#ff8c00",
+      16
+    );
+  }
+}
+
+/* ==========================================================================
+   門派絕世大招釋放（含半吊子的左右互搏 25% 機率 0.2 秒後二連發）
+   ========================================================================== */
+function castSectUltimate(isEcho = false) {
+  const p = gameState.player;
+  const st = getLiveCombatStats();
+  const sect = saveData.selectedSect;
+  const mpBonus = 1 + (st.mp - 100) / 220; // 內力越高，大招威力越強
+  const ultPower = (st.atk * 2.4) * mpBonus * (1 + (p.skills.sectMain - 1) * 0.15);
+
+  // 若非二連發殘影，且身上有「半吊子的左右互搏」，25% 機率在 0.2 秒後自動二連發
+  if (!isEcho && p.huboTimer > 0 && Math.random() < 0.25) {
+    p.pendingEchoTimers.push(0.2);
+    addFloatText(p.x, p.y - 54, "☯️ 左右互搏發動！大招二連擊！", "#ffd166", 17);
+  }
+
+  if (sect === "mingjiao") {
+    const heal = Math.round(p.maxHp * 0.25);
+    p.hp = Math.min(p.maxHp, p.hp + heal);
+    gameState.drops.forEach(d => d.magnet = true);
+    gameState.effects.push({ type: "ult_mingjiao", x: p.x, y: p.y, r: 280, life: 0.55 });
+    for (const e of gameState.enemies) {
+      const { dx, dy, dist } = getWrappedDelta(p.x, p.y, e.x, e.y);
+      if (dist <= 300) {
+        dealDamage(e, ultPower * 1.15, st);
+        const ang = Math.atan2(dy, dx);
+        e.x = wrapCoord(e.x + Math.cos(ang) * 75, ARENA_HALF_W);
+        e.y = wrapCoord(e.y + Math.sin(ang) * 75, ARENA_HALF_H);
+      }
+    }
+    addFloatText(p.x, p.y - 36, isEcho ? "🔥 互搏・乾坤九陽爆！" : `🔥 乾坤九陽爆！回血+${heal}`, "#ff9e00", 17);
+
+  } else if (sect === "wudang") {
+    p.ult.shieldTimer = 4.0; // 4秒真氣護盾減傷45%
+    gameState.effects.push({ type: "ult_wudang", x: p.x, y: p.y, r: 240, life: 0.55 });
+    for (let i = 0; i < 16; i++) {
+      const ang = (Math.PI * 2 / 16) * i + (isEcho ? 0.2 : 0);
+      gameState.projectiles.push({
+        type: "sword", color: "#48cae4",
+        x: p.x, y: p.y, vx: Math.cos(ang) * 430, vy: Math.sin(ang) * 430,
+        r: 18, dmg: ultPower * 0.65, pierce: 6, life: 1.3
+      });
+    }
+    addFloatText(p.x, p.y - 36, isEcho ? "☯️ 互搏・真武七截陣！" : "☯️ 真武七截劍陣！真氣護體！", "#90e0ef", 17);
+
+  } else if (sect === "gaibang") {
+    gameState.effects.push({ type: "ult_gaibang", x: p.x, y: p.y, r: 220, life: 0.5 });
+    for (let i = 0; i < 8; i++) {
+      const ang = (Math.PI * 2 / 8) * i + (isEcho ? Math.PI / 8 : 0);
+      gameState.projectiles.push({
+        type: "dragon",
+        x: p.x, y: p.y, vx: Math.cos(ang) * 380, vy: Math.sin(ang) * 380,
+        r: 36, dmg: ultPower * 1.1, pierce: 12, knockback: 55, life: 1.6
+      });
+    }
+    addFloatText(p.x, p.y - 36, isEcho ? "🐉 互搏・亢龍有悔！" : "🐉 亢龍有悔・八龍齊飛！", "#ffd166", 17);
+
+  } else if (sect === "pili") {
+    gameState.effects.push({ type: "explosion", x: p.x, y: p.y, r: 180, life: 0.45 });
+    for (let i = 0; i < 12; i++) {
+      const target = gameState.enemies[Math.floor(Math.random() * gameState.enemies.length)];
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 60 + Math.random() * 220;
+      const tx = target ? wrapCoord(target.x + (Math.random()-0.5)*50, ARENA_HALF_W) : wrapCoord(p.x + Math.cos(ang)*dist, ARENA_HALF_W);
+      const ty = target ? wrapCoord(target.y + (Math.random()-0.5)*50, ARENA_HALF_H) : wrapCoord(p.y + Math.sin(ang)*dist, ARENA_HALF_H);
+      gameState.projectiles.push({
+        type: "bomb", x: tx, y: ty, vx: 0, vy: 0,
+        r: 95, dmg: ultPower * 0.95, fuse: 0.25 + i * 0.04, life: 0.85
+      });
+    }
+    addFloatText(p.x, p.y - 36, isEcho ? "💣 互搏・天雷地火！" : "💣 天雷地火連環轟炸！", "#ff5400", 17);
+
+  } else if (sect === "wuyue") {
+    const colors = ["#ff595e", "#ffca3a", "#8ac926", "#1982c4", "#b5179e"];
+    gameState.effects.push({ type: "qiankun", x: p.x, y: p.y, r: 210, life: 0.45 });
+    for (let i = 0; i < 36; i++) {
+      const ang = (Math.PI * 2 / 36) * i + (isEcho ? 0.09 : 0);
+      gameState.projectiles.push({
+        type: "sword", color: colors[i % colors.length],
+        x: p.x, y: p.y, vx: Math.cos(ang) * 580, vy: Math.sin(ang) * 580,
+        r: 14, dmg: ultPower * 0.55, pierce: 8, life: 1.35
+      });
+    }
+    addFloatText(p.x, p.y - 36, isEcho ? "⚔️ 互搏・萬劍歸宗！" : "⚔️ 萬劍歸宗・三十六劍齊發！", "#ff758f", 17);
+  }
+}
+
+/* ==========================================================================
+   升級三選一（最多 5 格鎖定，每項最高 10 等，每級 +5%）
+   ========================================================================== */
+function triggerLevelUp() {
+  battleRunning = false;
+  const p = gameState.player;
+  const sect = SECTS.find(s => s.id === saveData.selectedSect);
+
+  const skillOptions = [];
+  if (p.skills.yequan < 10) {
+    skillOptions.push({
+      kind: "skill", key: "yequan",
+      title: `✊ 野球拳 (Lv.${p.skills.yequan} → ${p.skills.yequan + 1})`,
+      desc: p.skills.yequan === 9 ? "【十級真意覺醒】三連巨拳毀天滅地！" : "小蝦米本命絕學，猜拳出招傷害提升。"
+    });
+  }
+  if (p.skills.sectMain < 10) {
+    skillOptions.push({
+      kind: "skill", key: "sectMain",
+      title: `🔥 ${sect.name}・主修心法 (Lv.${p.skills.sectMain} → ${p.skills.sectMain + 1})`,
+      desc: `強化【${sect.skill.split("・")[0]}】與門派大招威力。`
+    });
+  }
+  if (p.skills.sectSub < 10) {
+    skillOptions.push({
+      kind: "skill", key: "sectSub",
+      title: `⚡ ${sect.name}・進階絕技 (Lv.${p.skills.sectSub} → ${p.skills.sectSub + 1})`,
+      desc: `解鎖並強化【${sect.skill.split("・")[1]}】輔助清場。`
     });
   }
 
-  function switchLanguage(lang) {
-    currentLang = lang;
-    document.getElementById('btnZh').classList.toggle('active', lang === 'zh');
-    document.getElementById('btnTh').classList.toggle('active', lang === 'th');
-    renderUI();
+  // 被動強化（最多 5 格鎖定，單項最高 10 級）
+  const ownedIds = Object.keys(p.passives);
+  const slotFull = ownedIds.length >= 5;
+  const candidatePassives = (slotFull
+    ? PASSIVE_POOL.filter(item => ownedIds.includes(item.id))
+    : PASSIVE_POOL
+  ).filter(item => (p.passives[item.id] || 0) < 10);
+
+  const passiveOptions = candidatePassives.map(item => {
+    const curLv = p.passives[item.id] || 0;
+    return {
+      kind: "passive",
+      key: item.id,
+      title: `💠 ${item.name} (${curLv === 0 ? "新領悟 Lv.1/10" : `Lv.${curLv} → ${curLv + 1}/10`})`,
+      desc: item.desc
+    };
+  });
+
+  const btnClose = document.getElementById("btnCloseUpgradeModal");
+  let combinedPool = [...skillOptions, ...passiveOptions].sort(() => Math.random() - 0.5).slice(0, 3);
+
+  if (slotFull && passiveOptions.length > 0) {
+    // 5格選滿後，加入「🎲 系統隨機強化」選項，並允許關閉選單由系統自動強化剩餘未滿級項目
+    combinedPool.unshift({
+      kind: "random_passive", key: "random_passive",
+      title: "🎲 系統隨機強化（剩餘未滿級強化+1等）",
+      desc: "由系統隨機挑選一項已解鎖且未達10級的強化提升1等！"
+    });
+    combinedPool = combinedPool.slice(0, 3);
+    btnClose.style.display = "block";
+  } else {
+    btnClose.style.display = "none";
   }
 
-  // 執行初始化（此時會直接加載泰文）
-  renderUI();
+  if (combinedPool.length === 0) {
+    combinedPool = [{
+      kind: "heal", key: "heal",
+      title: "🍵 九花玉露丸（全功法已圓滿）",
+      desc: "立即恢復 50% 氣血，並直接注滿 100% 大招內力！"
+    }];
+  }
 
-  let animationInterval;
+  document.getElementById("slotLockHint").innerText = slotFull
+    ? "強化欄位已滿 (5/5)！可手動選階、抽隨機強化，或直接關閉交由系統自動強化"
+    : `目前強化種類：${ownedIds.length}/5（填滿 5 格後鎖定強化池）`;
 
-  async function startLuckyDraw() {
-    const codeInput = document.getElementById('inviteCode');
-    const drawBtn = document.getElementById('drawBtn');
-    const code = codeInput.value.trim();
+  const box = document.getElementById("upgradeOptions");
+  box.innerHTML = "";
+  combinedPool.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "upgrade-option";
+    div.innerHTML = `<div style="font-weight:bold; color:var(--gold-bright);">${c.title}</div><div style="font-size:0.8rem; color:#ccc; margin-top:3px;">${c.desc}</div>`;
+    div.onclick = () => {
+      if (c.kind === "skill") {
+        p.skills[c.key]++;
+      } else if (c.kind === "passive") {
+        applyPassiveUpgrade(c.key);
+      } else if (c.kind === "random_passive") {
+        applyRandomOwnedPassive();
+      } else if (c.kind === "heal") {
+        p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.5));
+        if (p.ult.state === "charging") p.ult.energy = 100;
+      }
+      resumeFromUpgradeModal();
+    };
+    box.appendChild(div);
+  });
 
-    if (!code) {
-      alert(i18n[currentLang].alertEmpty);
-      return;
+  document.getElementById("levelUpModal").style.display = "flex";
+}
+
+function applyPassiveUpgrade(key) {
+  const p = gameState.player;
+  if ((p.passives[key] || 0) >= 10) return false;
+  p.passives[key] = (p.passives[key] || 0) + 1;
+  if (key === "p_hp") {
+    const addHp = Math.round(p.baseStats.maxHp * 0.05);
+    p.maxHp += addHp;
+    p.hp = Math.min(p.maxHp, p.hp + addHp * 2);
+  }
+  updateTopBanners();
+  return true;
+}
+
+function applyRandomOwnedPassive() {
+  const p = gameState.player;
+  const available = Object.keys(p.passives).filter(k => (p.passives[k] || 0) < 10);
+  if (available.length === 0) return null;
+  const pick = available[Math.floor(Math.random() * available.length)];
+  applyPassiveUpgrade(pick);
+  const info = PASSIVE_POOL.find(item => item.id === pick);
+  return `${info.name} Lv.${p.passives[pick]}/10`;
+}
+
+function closeUpgradeAndAutoRandom() {
+  const resText = applyRandomOwnedPassive();
+  if (resText) {
+    addFloatText(gameState.player.x, gameState.player.y - 45, `🎲 系統隨機強化：${resText}！`, "#ffd166", 16);
+  }
+  resumeFromUpgradeModal();
+}
+
+function resumeFromUpgradeModal() {
+  document.getElementById("levelUpModal").style.display = "none";
+  gameState.lastTime = performance.now();
+  battleRunning = true;
+  animFrameId = requestAnimationFrame(battleLoop);
+}
+
+function endBattle(retreat = false) {
+  battleRunning = false;
+  cancelAnimationFrame(animFrameId);
+  const p = gameState.player;
+  saveData.silver += p.silverEarned;
+  saveData.chests += p.chestsEarned;
+  saveGame();
+
+  document.getElementById("resTitle").innerText = retreat ? "平安撤回南賢居" : "力戰不敵・重傷退場";
+  document.getElementById("resSummary").innerHTML = `
+    存活時間：<b>${Math.floor(gameState.time)} 秒</b>（局內 Lv.${p.lv}）<br>
+    擊敗敵人：<b>${p.kills} 名</b><br>
+    獲得銀兩：<b>💰 ${p.silverEarned} 兩</b><br>
+    獲得寶箱：<b>📦 ${p.chestsEarned} 個</b>
+  `;
+  document.getElementById("resultModal").style.display = "flex";
+}
+
+function returnToHub() {
+  document.getElementById("resultModal").style.display = "none";
+  document.getElementById("battleScreen").classList.remove("active");
+  document.getElementById("hubScreen").classList.add("active");
+  renderHub();
+}
+
+/* ==========================================================================
+   四、戰鬥主迴圈（內力蓄氣狀態機 + 老頑童奇遇 + 迴廊割草）
+   ========================================================================== */
+function battleLoop(now) {
+  if (!battleRunning) return;
+  const dt = Math.min(0.05, (now - gameState.lastTime) / 1000);
+  gameState.lastTime = now;
+  gameState.time += dt;
+
+  updateBattle(dt);
+  renderBattle();
+
+  animFrameId = requestAnimationFrame(battleLoop);
+}
+
+function getNearestEnemy(x, y) {
+  let nearest = null, minDist = Infinity;
+  for (const e of gameState.enemies) {
+    const { dist } = getWrappedDelta(x, y, e.x, e.y);
+    if (dist < minDist) { minDist = dist; nearest = e; }
+  }
+  return nearest;
+}
+
+function assignZhouQuest() {
+  const p = gameState.player;
+  const roll = Math.floor(Math.random() * 3);
+  if (roll === 0) {
+    gameState.zhouEvent.activeQuest = {
+      type: "mobs", desc: "擊殺 100 隻小怪", progress: 0, target: 100
+    };
+  } else if (roll === 1) {
+    gameState.zhouEvent.activeQuest = {
+      type: "elites", desc: "擊敗 10 名菁英（場上已刷出陷阱助陣）", progress: 0, target: 10
+    };
+    // 貼心多刷 2 個精英陷阱在附近，方便玩家主動踩怪解任務
+    spawnSpecialItem("trap");
+    spawnSpecialItem("trap");
+  } else {
+    gameState.zhouEvent.activeQuest = {
+      type: "silver", desc: "拾取 100 兩銀子", progress: 0, target: 100
+    };
+  }
+  addFloatText(p.x, p.y - 50, `🤪 老頑童：快幫我${gameState.zhouEvent.activeQuest.desc}！`, "#e0aaff", 17);
+  updateTopBanners();
+}
+
+function progressZhouQuest(type, amount) {
+  const q = gameState.zhouEvent.activeQuest;
+  if (!q || q.type !== type) return;
+  q.progress += amount;
+  if (q.progress >= q.target) {
+    gameState.zhouEvent.activeQuest = null;
+    gameState.zhouEvent.cooldownTimer = 300; // 任務結束後冷卻 5 分鐘（300秒）
+    const p = gameState.player;
+    p.huboTimer = 300; // 5 分鐘「半吊子的左右互搏」
+    p.ult.energy = 100;
+    if (p.ult.state === "cooldown") p.ult.state = "charging";
+    addFloatText(p.x, p.y - 55, "🎉 習得【半吊子的左右互搏】！(奇遇冷卻5分鐘)", "#ffd166", 18);
+  }
+  updateTopBanners();
+}
+
+function updateBattle(dt) {
+  const p = gameState.player;
+  const st = getLiveCombatStats();
+
+  // 更新「半吊子的左右互搏」倒數與 0.2 秒二連發排程
+  if (p.huboTimer > 0) {
+    p.huboTimer = Math.max(0, p.huboTimer - dt);
+    if (Math.floor(p.huboTimer + dt) !== Math.floor(p.huboTimer)) updateTopBanners();
+  }
+  for (let i = p.pendingEchoTimers.length - 1; i >= 0; i--) {
+    p.pendingEchoTimers[i] -= dt;
+    if (p.pendingEchoTimers[i] <= 0) {
+      p.pendingEchoTimers.splice(i, 1);
+      castSectUltimate(true);
+    }
+  }
+
+  // 1. 內力大招狀態機（蓄氣 charging -> 前搖 windup 0.45s -> 放招 -> 冷卻 cooldown 2.5s）
+  const ult = p.ult;
+  if (ult.shieldTimer > 0) ult.shieldTimer = Math.max(0, ult.shieldTimer - dt);
+
+  if (ult.state === "charging") {
+    const chargeSpeed = 9 * (1 + (st.mp - 100) / 140);
+    ult.energy = Math.min(100, ult.energy + chargeSpeed * dt);
+    if (ult.energy >= 100) {
+      ult.state = "windup";
+      ult.timer = 0.45; // 0.45 秒聚氣前搖
+    }
+  } else if (ult.state === "windup") {
+    ult.timer -= dt;
+    if (ult.timer <= 0) {
+      castSectUltimate(false);
+      ult.energy = 0;
+      ult.state = "cooldown";
+      ult.timer = 2.4; // 2.4 秒調息冷卻
+    }
+  } else if (ult.state === "cooldown") {
+    ult.timer -= dt;
+    if (ult.timer <= 0) {
+      ult.state = "charging";
+    }
+  }
+
+  // 2. 移動控制（迴廊邊界）
+  let mx = 0, my = 0;
+  if (keys["w"] || keys["arrowup"]) my -= 1;
+  if (keys["s"] || keys["arrowdown"]) my += 1;
+  if (keys["a"] || keys["arrowleft"]) mx -= 1;
+  if (keys["d"] || keys["arrowright"]) mx += 1;
+  if (joyActive) { mx = joyVec.x; my = joyVec.y; }
+
+  const mLen = Math.hypot(mx, my);
+  if (mLen > 0) {
+    mx /= mLen; my /= mLen;
+    p.x = wrapCoord(p.x + mx * st.spd * 65 * dt, ARENA_HALF_W);
+    p.y = wrapCoord(p.y + my * st.spd * 65 * dt, ARENA_HALF_H);
+    p.facing = { x: mx, y: my };
+  }
+
+  // 2.5 老頑童奇遇檢查（任務結束冷卻5分鐘、場上停留1分鐘離開、場上唯一）
+  const zhou = gameState.zhouEvent;
+  if (zhou.cooldownTimer > 0) {
+    zhou.cooldownTimer = Math.max(0, zhou.cooldownTimer - dt);
+  }
+  // 場上只能有一個老頑童（!zhou.npc），且無進行中任務、不在任務後冷卻中
+  if (!zhou.npc && !zhou.activeQuest && zhou.cooldownTimer <= 0 && p.kills >= zhou.nextKillMilestone) {
+    zhou.nextKillMilestone = p.kills + 80;
+    const ang = Math.random() * Math.PI * 2;
+    zhou.npc = {
+      x: wrapCoord(p.x + Math.cos(ang) * 160, ARENA_HALF_W),
+      y: wrapCoord(p.y + Math.sin(ang) * 160, ARENA_HALF_H),
+      pulse: 0,
+      lifeTimer: 60 // 出現 1 分鐘（60秒）後離開，離開後不會有冷卻
+    };
+    addFloatText(p.x, p.y - 48, "🤪 老頑童現身（停留1分鐘）！", "#e0aaff", 17);
+  }
+  if (zhou.npc) {
+    zhou.npc.pulse += dt * 4;
+    zhou.npc.lifeTimer -= dt;
+    if (zhou.npc.lifeTimer <= 0) {
+      zhou.npc = null; // 1分鐘到離開，不設冷卻
+      addFloatText(p.x, p.y - 42, "🤪 老頑童玩膩溜走啦！", "#d8bbff", 15);
+    } else if (getWrappedDelta(p.x, p.y, zhou.npc.x, zhou.npc.y).dist < 36) {
+      zhou.npc = null;
+      assignZhouQuest();
+    }
+  }
+
+  // 3. 刷怪邏輯
+  gameState.spawnTimer += dt;
+  const spawnInterval = Math.max(0.24, 1.1 - gameState.time * 0.007);
+  if (gameState.spawnTimer >= spawnInterval && gameState.enemies.length < 130) {
+    gameState.spawnTimer = 0;
+    const angle = Math.random() * Math.PI * 2;
+    const dist = Math.max(canvas.width, canvas.height) * 0.58;
+    const mult = getEnemyScale("mob");
+    const types = [
+      { name: "山賊", color: "#a86442", r: 14, hp: 24 * mult, spd: 68, dmg: 8 * mult },
+      { name: "黑衣殺手", color: "#4a4e69", r: 13, hp: 18 * mult, spd: 92, dmg: 10 * mult },
+      { name: "番邦力士", color: "#8c2f39", r: 18, hp: 48 * mult, spd: 52, dmg: 13 * mult }
+    ];
+    const t = types[Math.floor(Math.random() * types.length)];
+    gameState.enemies.push({
+      x: wrapCoord(p.x + Math.cos(angle) * dist, ARENA_HALF_W),
+      y: wrapCoord(p.y + Math.sin(angle) * dist, ARENA_HALF_H),
+      hp: t.hp, maxHp: t.hp, spd: t.spd, dmg: t.dmg, r: t.r, color: t.color, isBoss: false, isElite: false
+    });
+  }
+
+  // 每 35 秒出一位頭目
+  gameState.bossTimer += dt;
+  if (gameState.bossTimer >= 35) {
+    gameState.bossTimer = 0;
+    const bosses = ["歐陽鋒", "金輪法王", "成昆", "東方不敗", "裘千仞"];
+    const bName = bosses[Math.floor(Math.random() * bosses.length)];
+    const mult = getEnemyScale("boss");
+    const angle = Math.random() * Math.PI * 2;
+    gameState.enemies.push({
+      x: wrapCoord(p.x + Math.cos(angle) * 420, ARENA_HALF_W),
+      y: wrapCoord(p.y + Math.sin(angle) * 420, ARENA_HALF_H),
+      name: bName,
+      hp: 1150 * mult, maxHp: 1150 * mult, spd: 76, dmg: 36 * mult, r: 30, color: "#d90429", isBoss: true, isElite: false
+    });
+    addFloatText(p.x, p.y - 60, `⚠️ 強敵【${bName}】現身！`, "#ff4d4d", 18);
+  }
+
+  // 特殊道具（磁鐵、愛心、陷阱）
+  gameState.specialTimer -= dt;
+  if (gameState.specialTimer <= 0) {
+    gameState.specialTimer = 11;
+    if (gameState.specialItems.length < 8) {
+      const types = ["magnet", "heart", "trap"];
+      const pick = types[Math.floor(Math.random() * types.length)];
+      spawnSpecialItem(pick);
+    }
+  }
+
+  for (let i = gameState.specialItems.length - 1; i >= 0; i--) {
+    const sp = gameState.specialItems[i];
+    sp.pulse += dt * 4;
+    if (getWrappedDelta(p.x, p.y, sp.x, sp.y).dist < 28) {
+      if (sp.type === "magnet") {
+        gameState.drops.forEach(d => d.magnet = true);
+        gameState.effects.push({ type: "qiankun", x: p.x, y: p.y, r: 200, life: 0.45 });
+        addFloatText(p.x, p.y - 35, "🧲 吸星磁鐵！全場寶物飛來！", "#4cc9f0", 17);
+      } else if (sp.type === "heart") {
+        const heal = Math.round(p.maxHp * 0.4);
+        p.hp = Math.min(p.maxHp, p.hp + heal);
+        addFloatText(p.x, p.y - 35, `❤️ 氣血恢復 +${heal}`, "#ff595e", 17);
+      } else if (sp.type === "trap") {
+        spawnElitePack(p.x, p.y);
+        gameState.effects.push({ type: "explosion", x: p.x, y: p.y, r: 150, life: 0.4 });
+        addFloatText(p.x, p.y - 40, "⚠️ 誤觸機關！5名精英高手圍攻！", "#c77dff", 17);
+      }
+      gameState.specialItems.splice(i, 1);
+    }
+  }
+
+  // 4. 共通本命武學：野球拳
+  p.timers.yequan += dt * st.aspd;
+  if (p.timers.yequan >= 1.1) {
+    p.timers.yequan = 0;
+    const target = getNearestEnemy(p.x, p.y);
+    let dir = p.facing;
+    if (target) {
+      const { dx, dy, dist } = getWrappedDelta(p.x, p.y, target.x, target.y);
+      if (dist > 0) dir = { x: dx / dist, y: dy / dist };
     }
 
-    drawBtn.disabled = true;
-    codeInput.disabled = true;
-
-    startGlowAnimation();
-
-    try {
-      const response = await fetch(`${scriptUrl}?code=${encodeURIComponent(code)}`);
-      const data = await response.json();
-
-      clearInterval(animationInterval);
-
-      if (data.status === "success") {
-        const matchedPrize = prizes.find(p => data.prize.toLowerCase().includes(p.zh.toLowerCase()) || data.prize.toLowerCase().includes(p.th.toLowerCase()) || p.zh.toLowerCase().includes(data.prize.toLowerCase()));
-        const targetId = matchedPrize ? matchedPrize.id : 1;
-        const finalPrizeName = matchedPrize ? (currentLang === 'zh' ? matchedPrize.zh : matchedPrize.th) : data.prize;
-
-        stopAtTarget(targetId, () => {
-          document.getElementById('resultPrizeName').innerText = finalPrizeName;
-          document.getElementById('resultOverlay').style.display = 'flex';
+    if (p.skills.yequan < 10) {
+      const icons = ["✊", "✌️", "🖐️"];
+      const icon = icons[Math.floor(Math.random() * 3)];
+      const dmg = st.atk * (0.8 + p.skills.yequan * 0.18);
+      gameState.projectiles.push({
+        type: "yequan_small", icon,
+        x: p.x, y: p.y, vx: dir.x * 340, vy: dir.y * 340,
+        r: 14, dmg, pierce: 1, life: 1.4
+      });
+    } else {
+      ["✊", "✌️", "🖐️"].forEach((icon, i) => {
+        const spread = (i - 1) * 0.22;
+        const ang = Math.atan2(dir.y, dir.x) + spread;
+        gameState.projectiles.push({
+          type: "yequan_max", icon,
+          x: p.x, y: p.y, vx: Math.cos(ang) * 460, vy: Math.sin(ang) * 460,
+          r: 34, dmg: st.atk * 3.4, pierce: 99, life: 1.6
         });
-
-      } else {
-        resetInterface();
-        alert(i18n[currentLang].alertFail + data.message);
-      }
-
-    } catch (error) {
-      clearInterval(animationInterval);
-      resetInterface();
-      alert(i18n[currentLang].alertError);
-      console.error(error);
+      });
     }
   }
 
-  function startGlowAnimation() {
-    let currentIndex = 0;
-    animationInterval = setInterval(() => {
-      document.querySelectorAll('.prize-item').forEach(el => el.classList.remove('active'));
-      const currentPrizeEl = document.getElementById(`prize-${prizes[currentIndex].id}`);
-      if (currentPrizeEl) currentPrizeEl.classList.add('active');
-      currentIndex = (currentIndex + 1) % prizes.length;
-    }, 100);
-  }
+  // 5. 門派普通招式（全部統一吃 st.atk）
+  const sect = saveData.selectedSect;
+  p.timers.sectMain += dt * st.aspd;
+  p.timers.sectSub += dt * st.aspd;
 
-  function stopAtTarget(targetId, callback) {
-    let currentIndex = 0;
-    let speed = 100;
-    let steps = 0;
-    const totalSteps = 15;
-
-    function roll() {
-      document.querySelectorAll('.prize-item').forEach(el => el.classList.remove('active'));
-      currentIndex = (currentIndex % prizes.length);
-      const currentId = prizes[currentIndex].id;
-      document.getElementById(`prize-${currentId}`).classList.add('active');
-
-      steps++;
-      if (steps > totalSteps && currentId === targetId) {
-        setTimeout(callback, 500);
-      } else {
-        if (steps > totalSteps - 4) {
-          speed += 60;
+  if (sect === "mingjiao") {
+    p.timers.regen += dt;
+    if (p.timers.regen >= 1.5) {
+      p.timers.regen = 0;
+      p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * (0.03 + p.skills.sectMain * 0.01)));
+    }
+    const auraR = 65 + p.skills.sectMain * 14;
+    for (const e of gameState.enemies) {
+      if (getWrappedDelta(p.x, p.y, e.x, e.y).dist <= auraR + e.r) {
+        e.hp -= st.atk * (0.85 + p.skills.sectMain * 0.22) * dt;
+      }
+    }
+    if (p.skills.sectSub > 0 && p.timers.sectSub >= 3.2) {
+      p.timers.sectSub = 0;
+      gameState.effects.push({ type: "qiankun", x: p.x, y: p.y, r: 170, life: 0.45 });
+      gameState.drops.forEach(d => d.magnet = true);
+      for (const e of gameState.enemies) {
+        const { dx, dy, dist } = getWrappedDelta(p.x, p.y, e.x, e.y);
+        if (dist < 180) {
+          dealDamage(e, st.atk * (1.2 + p.skills.sectSub * 0.35), st);
+          e.x = wrapCoord(e.x - dx * 0.35, ARENA_HALF_W);
+          e.y = wrapCoord(e.y - dy * 0.35, ARENA_HALF_H);
         }
-        currentIndex++;
-        setTimeout(roll, speed);
       }
     }
-    roll();
+  } else if (sect === "wudang") {
+    const swordCount = 2 + p.skills.sectMain;
+    const orbitR = 75 + p.skills.sectSub * 12;
+    for (let i = 0; i < swordCount; i++) {
+      const ang = gameState.time * (2.6 + p.skills.sectSub * 0.3) + (i * Math.PI * 2 / swordCount);
+      const sx = wrapCoord(p.x + Math.cos(ang) * orbitR, ARENA_HALF_W);
+      const sy = wrapCoord(p.y + Math.sin(ang) * orbitR, ARENA_HALF_H);
+      for (const e of gameState.enemies) {
+        if (getWrappedDelta(sx, sy, e.x, e.y).dist < e.r + 16) {
+          e.hp -= st.atk * (1.35 + p.skills.sectMain * 0.28) * dt * 4;
+        }
+      }
+    }
+  } else if (sect === "gaibang") {
+    if (p.timers.sectMain >= 1.5) {
+      p.timers.sectMain = 0;
+      const target = getNearestEnemy(p.x, p.y);
+      let dir = p.facing;
+      if (target) {
+        const { dx, dy, dist } = getWrappedDelta(p.x, p.y, target.x, target.y);
+        if (dist > 0) dir = { x: dx / dist, y: dy / dist };
+      }
+      gameState.projectiles.push({
+        type: "dragon",
+        x: p.x, y: p.y, vx: dir.x * 320, vy: dir.y * 320,
+        r: 26 + p.skills.sectMain * 4, dmg: st.atk * (1.8 + p.skills.sectMain * 0.38),
+        pierce: 8, knockback: 35, life: 1.5
+      });
+    }
+    if (p.skills.sectSub > 0 && p.timers.sectSub >= 1.2) {
+      p.timers.sectSub = 0;
+      const sweepR = 75 + p.skills.sectSub * 10;
+      gameState.effects.push({ type: "dagou", x: p.x, y: p.y, r: sweepR, life: 0.25 });
+      for (const e of gameState.enemies) {
+        if (getWrappedDelta(p.x, p.y, e.x, e.y).dist <= sweepR + e.r) {
+          dealDamage(e, st.atk * (1.1 + p.skills.sectSub * 0.3), st);
+        }
+      }
+    }
+  } else if (sect === "pili") {
+    if (p.timers.sectMain >= 1.15) {
+      p.timers.sectMain = 0;
+      const ang = Math.atan2(p.facing.y, p.facing.x);
+      gameState.projectiles.push({
+        type: "pilidao",
+        x: p.x, y: p.y, vx: Math.cos(ang) * 380, vy: Math.sin(ang) * 380,
+        r: 22 + p.skills.sectMain * 3, dmg: st.atk * (1.5 + p.skills.sectMain * 0.32),
+        pierce: 5, life: 1.1
+      });
+    }
+    if (p.skills.sectSub > 0 && p.timers.sectSub >= 2.0) {
+      p.timers.sectSub = 0;
+      const target = getNearestEnemy(p.x, p.y);
+      const tx = target ? target.x : wrapCoord(p.x + p.facing.x * 120, ARENA_HALF_W);
+      const ty = target ? target.y : wrapCoord(p.y + p.facing.y * 120, ARENA_HALF_H);
+      gameState.projectiles.push({
+        type: "bomb", x: tx, y: ty, vx: 0, vy: 0,
+        r: 75 + p.skills.sectSub * 14, dmg: st.atk * (2.0 + p.skills.sectSub * 0.42),
+        fuse: 0.65, life: 0.7
+      });
+    }
+  } else if (sect === "wuyue") {
+    if (p.timers.sectMain >= 0.85) {
+      p.timers.sectMain = 0;
+      const count = 1 + Math.floor((p.skills.sectMain + p.skills.sectSub) / 2);
+      const colors = ["#ff595e", "#ffca3a", "#8ac926", "#1982c4", "#b5179e"];
+      for (let i = 0; i < count; i++) {
+        const target = gameState.enemies[Math.floor(Math.random() * gameState.enemies.length)];
+        let ang = Math.random() * Math.PI * 2;
+        if (target) {
+          const { dx, dy } = getWrappedDelta(p.x, p.y, target.x, target.y);
+          ang = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.25;
+        }
+        gameState.projectiles.push({
+          type: "sword", color: colors[i % colors.length],
+          x: p.x, y: p.y, vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520,
+          r: 12, dmg: st.atk * (1.45 + p.skills.sectMain * 0.22),
+          pierce: 3 + p.skills.sectSub, life: 1.2
+        });
+      }
+    }
   }
 
-  function closeResult() {
-    document.getElementById('resultOverlay').style.display = 'none';
-    resetInterface();
+  // 6. 俠客助戰系統
+  saveData.activeAllies.forEach((allyId, idx) => {
+    const key = `ally${idx}`;
+    p.timers[key] += dt;
+    if (allyId === "linghu" && p.timers[key] >= 2.2) {
+      p.timers[key] = 0;
+      const t = getNearestEnemy(p.x, p.y);
+      if (t) {
+        const { dx, dy } = getWrappedDelta(p.x, p.y, t.x, t.y);
+        const ang = Math.atan2(dy, dx);
+        gameState.projectiles.push({
+          type: "sword", color: "#90e0ef", x: p.x, y: p.y,
+          vx: Math.cos(ang) * 500, vy: Math.sin(ang) * 500,
+          r: 18, dmg: st.atk * 2.1, pierce: 4, life: 1.1
+        });
+      }
+    } else if (allyId === "hufei" && p.timers[key] >= 1.8) {
+      p.timers[key] = 0;
+      gameState.effects.push({ type: "dagou", x: p.x, y: p.y, r: 85, life: 0.25 });
+      for (const e of gameState.enemies) {
+        if (getWrappedDelta(p.x, p.y, e.x, e.y).dist < 95) dealDamage(e, st.atk * 1.4, st);
+      }
+    } else if (allyId === "duanyu" && p.timers[key] >= 2.4) {
+      p.timers[key] = 0;
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI * 2 / 6) * i + gameState.time;
+        gameState.projectiles.push({
+          type: "sword", color: "#ff70a6", x: p.x, y: p.y,
+          vx: Math.cos(ang) * 480, vy: Math.sin(ang) * 480,
+          r: 10, dmg: st.atk * 1.15, pierce: 2, life: 1.1
+        });
+      }
+    } else if (allyId === "zhang") {
+      for (const e of gameState.enemies) {
+        if (getWrappedDelta(p.x, p.y, e.x, e.y).dist < 75) e.hp -= st.atk * 0.8 * dt;
+      }
+    }
+  });
+
+  // 7. 更新投射物與命中判定
+  for (let i = gameState.projectiles.length - 1; i >= 0; i--) {
+    const pr = gameState.projectiles[i];
+    pr.life -= dt;
+    if (pr.type === "bomb") {
+      pr.fuse -= dt;
+      if (pr.fuse <= 0 && !pr.exploded) {
+        pr.exploded = true;
+        gameState.effects.push({ type: "explosion", x: pr.x, y: pr.y, r: pr.r, life: 0.35 });
+        for (const e of gameState.enemies) {
+          if (getWrappedDelta(pr.x, pr.y, e.x, e.y).dist <= pr.r + e.r) {
+            dealDamage(e, pr.dmg, st);
+          }
+        }
+      }
+    } else {
+      pr.x = wrapCoord(pr.x + pr.vx * dt, ARENA_HALF_W);
+      pr.y = wrapCoord(pr.y + pr.vy * dt, ARENA_HALF_H);
+      for (const e of gameState.enemies) {
+        const { dx, dy, dist } = getWrappedDelta(pr.x, pr.y, e.x, e.y);
+        if (dist <= pr.r + e.r) {
+          dealDamage(e, pr.dmg, st);
+          if (pr.knockback) {
+            const ang = Math.atan2(dy, dx);
+            e.x = wrapCoord(e.x + Math.cos(ang) * pr.knockback, ARENA_HALF_W);
+            e.y = wrapCoord(e.y + Math.sin(ang) * pr.knockback, ARENA_HALF_H);
+          }
+          pr.pierce--;
+          if (pr.pierce <= 0) { pr.life = 0; break; }
+        }
+      }
+    }
+    if (pr.life <= 0) gameState.projectiles.splice(i, 1);
   }
 
-  function resetInterface() {
-    document.getElementById('drawBtn').disabled = false;
-    document.getElementById('inviteCode').disabled = false;
-    document.getElementById('inviteCode').value = "";
-    document.querySelectorAll('.prize-item').forEach(el => el.classList.remove('active'));
+  // 8. 敵人移動、死亡掉落與統一防禦減傷
+  const wangBonus = saveData.activeAllies.includes("wang") ? 1.25 : 1.0;
+  for (let i = gameState.enemies.length - 1; i >= 0; i--) {
+    const e = gameState.enemies[i];
+    if (e.hp <= 0) {
+      p.kills++;
+      if (e.isElite) progressZhouQuest("elites", 1);
+      else if (!e.isBoss) progressZhouQuest("mobs", 1);
+
+      // 擊殺也會額外補充一點大招內力
+      if (ult.state === "charging") {
+        ult.energy = Math.min(100, ult.energy + (e.isBoss ? 25 : (e.isElite ? 8 : 1.5)));
+      }
+
+      const isSpecial = e.isBoss || e.isElite;
+      gameState.drops.push({ type: "xp", x: e.x, y: e.y, val: e.isBoss ? 25 : (e.isElite ? 10 : 3) });
+      if (Math.random() < 0.45 || isSpecial) {
+        gameState.drops.push({
+          type: "silver", x: wrapCoord(e.x + 8, ARENA_HALF_W), y: e.y,
+          val: Math.round((e.isBoss ? 60 : (e.isElite ? 22 : 5 + saveData.realm * 3)) * wangBonus)
+        });
+      }
+      if (e.isBoss || (e.isElite && Math.random() < 0.25) || Math.random() < 0.025) {
+        gameState.drops.push({ type: "chest", x: wrapCoord(e.x - 8, ARENA_HALF_W), y: e.y, val: 1 });
+      }
+      gameState.enemies.splice(i, 1);
+      continue;
+    }
+
+    const { dx, dy, dist } = getWrappedDelta(e.x, e.y, p.x, p.y);
+    const ang = Math.atan2(dy, dx);
+    e.x = wrapCoord(e.x + Math.cos(ang) * e.spd * dt, ARENA_HALF_W);
+    e.y = wrapCoord(e.y + Math.sin(ang) * e.spd * dt, ARENA_HALF_H);
+
+    if (dist < e.r + 14) {
+      const defMitigation = 38 / (38 + st.def);
+      const shieldReduce = ult.shieldTimer > 0 ? 0.55 : 1.0;
+      const realDmg = Math.max(1, e.dmg * defMitigation * shieldReduce) * dt * 2.4;
+      p.hp -= realDmg;
+      if (p.hp <= 0) {
+        p.hp = 0;
+        endBattle(false);
+        return;
+      }
+    }
   }
+
+  // 9. 拾取掉落物
+  for (let i = gameState.drops.length - 1; i >= 0; i--) {
+    const d = gameState.drops[i];
+    const { dx, dy, dist } = getWrappedDelta(d.x, d.y, p.x, p.y);
+    if (dist < 85 || d.magnet) {
+      const ang = Math.atan2(dy, dx);
+      d.x = wrapCoord(d.x + Math.cos(ang) * 420 * dt, ARENA_HALF_W);
+      d.y = wrapCoord(d.y + Math.sin(ang) * 420 * dt, ARENA_HALF_H);
+    }
+    if (dist < 24) {
+      if (d.type === "xp") {
+        p.xp += d.val;
+        if (p.xp >= p.nextXp) {
+          p.xp -= p.nextXp;
+          p.lv++;
+          p.nextXp = Math.round(p.nextXp * 1.35);
+          triggerLevelUp();
+        }
+      } else if (d.type === "silver") {
+        p.silverEarned += d.val;
+        progressZhouQuest("silver", d.val);
+        addFloatText(p.x, p.y - 25, `+${d.val}兩`, "#ffd97d", 13);
+      } else if (d.type === "chest") {
+        p.chestsEarned++;
+        addFloatText(p.x, p.y - 35, `📦 獲得江湖寶箱！`, "#ff9f1c", 16);
+      }
+      gameState.drops.splice(i, 1);
+    }
+  }
+
+  gameState.effects = gameState.effects.filter(ef => (ef.life -= dt) > 0);
+  gameState.floatTexts.forEach(ft => { ft.y -= 28 * dt; ft.life -= dt; });
+  gameState.floatTexts = gameState.floatTexts.filter(ft => ft.life > 0);
+
+  // 更新 HUD
+  document.getElementById("hudXpFill").style.width = `${(p.xp / p.nextXp) * 100}%`;
+  document.getElementById("hudXpText").innerText = `Lv.${p.lv} (${p.xp}/${p.nextXp}) ｜ 攻${Math.round(st.atk)} 防${Math.round(st.def)} 內力${Math.round(st.mp)}`;
+
+  const mpFill = document.getElementById("hudMpFill");
+  const mpText = document.getElementById("hudMpText");
+  if (ult.state === "charging") {
+    mpFill.style.width = `${ult.energy}%`;
+    mpFill.style.background = "linear-gradient(90deg, #0077b6, #90e0ef)";
+    mpText.innerText = `內力蓄氣：${Math.floor(ult.energy)}%`;
+  } else if (ult.state === "windup") {
+    mpFill.style.width = "100%";
+    mpFill.style.background = "linear-gradient(90deg, #ff9e00, #ffd166)";
+    mpText.innerText = "✨ 真氣聚頂・大招前搖中！ ✨";
+  } else {
+    mpFill.style.width = `${Math.max(0, (ult.timer / 2.4) * 100)}%`;
+    mpFill.style.background = "#6c757d";
+    mpText.innerText = `調息冷卻中 (${ult.timer.toFixed(1)}s)`;
+  }
+
+  document.getElementById("hudHp").innerText = `${Math.ceil(p.hp)}/${p.maxHp}`;
+  const mins = String(Math.floor(gameState.time / 60)).padStart(2, "0");
+  const secs = String(Math.floor(gameState.time % 60)).padStart(2, "0");
+  document.getElementById("hudTime").innerText = `${mins}:${secs}`;
+  document.getElementById("hudSilver").innerText = p.silverEarned;
+  document.getElementById("hudChests").innerText = p.chestsEarned;
+}
+
+/* ==========================================================================
+   五、畫布繪製（含大招前搖聚氣光環、老頑童奇遇、無畫面震動）
+   ========================================================================== */
+function getWrappedScreenPos(worldX, worldY) {
+  const p = gameState.player;
+  const { dx, dy } = getWrappedDelta(p.x, p.y, worldX, worldY);
+  return { sx: canvas.width / 2 + dx, sy: canvas.height / 2 + dy };
+}
+
+function renderBattle() {
+  const p = gameState.player;
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+
+  ctx.fillStyle = "#1b2418";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // 地面格線與迴廊邊界
+  const gridSize = 80;
+  const offsetX = ((-p.x % gridSize) + gridSize) % gridSize;
+  const offsetY = ((-p.y % gridSize) + gridSize) % gridSize;
+
+  ctx.strokeStyle = "rgba(255,255,255,0.04)";
+  ctx.lineWidth = 1;
+  for (let x = (cx % gridSize) + offsetX - gridSize; x < canvas.width + gridSize; x += gridSize) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = (cy % gridSize) + offsetY - gridSize; y < canvas.height + gridSize; y += gridSize) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+
+  const borderPos = getWrappedScreenPos(ARENA_HALF_W, ARENA_HALF_H);
+  ctx.strokeStyle = "rgba(230, 184, 92, 0.28)";
+  ctx.setLineDash([10, 8]);
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(borderPos.sx, 0); ctx.lineTo(borderPos.sx, canvas.height); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, borderPos.sy); ctx.lineTo(canvas.width, borderPos.sy); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 大招前搖聚氣視覺特效
+  if (p.ult.state === "windup") {
+    const r = 24 + (p.ult.timer / 0.45) * 48;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = "#ffd166";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+
+  // 武當大招真氣護盾
+  if (p.ult.shieldTimer > 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 42, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(144, 224, 239, 0.85)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  // 明教九陽護體圈
+  if (saveData.selectedSect === "mingjiao") {
+    const auraR = 65 + p.skills.sectMain * 14;
+    ctx.beginPath();
+    ctx.arc(cx, cy, auraR, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 94, 0, 0.12)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 183, 3, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // 武當太極飛劍環繞
+  if (saveData.selectedSect === "wudang") {
+    const swordCount = 2 + p.skills.sectMain;
+    const orbitR = 75 + p.skills.sectSub * 12;
+    for (let i = 0; i < swordCount; i++) {
+      const ang = gameState.time * (2.6 + p.skills.sectSub * 0.3) + (i * Math.PI * 2 / swordCount);
+      const sx = cx + Math.cos(ang) * orbitR;
+      const sy = cy + Math.sin(ang) * orbitR;
+      ctx.fillStyle = "#48cae4";
+      ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // 繪製掉落物
+  for (const d of gameState.drops) {
+    const { sx, sy } = getWrappedScreenPos(d.x, d.y);
+    if (d.type === "xp") {
+      ctx.fillStyle = "#4cc9f0";
+      ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (d.type === "silver") {
+      ctx.fillStyle = "#ffd166";
+      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+    } else if (d.type === "chest") {
+      ctx.font = "18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("📦", sx, sy + 6);
+    }
+  }
+
+  // 繪製老頑童周伯通 NPC
+  if (gameState.zhouEvent.npc) {
+    const npc = gameState.zhouEvent.npc;
+    const { sx, sy } = getWrappedScreenPos(npc.x, npc.y);
+    const bob = Math.sin(npc.pulse) * 5;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 22, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(199, 125, 255, 0.3)";
+    ctx.fill();
+    ctx.strokeStyle = "#e0aaff"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = "22px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("🤪", sx, sy + 8 + bob);
+    ctx.fillStyle = "#f3d5ff"; ctx.font = "bold 11px sans-serif";
+    ctx.fillText(`老頑童 (${Math.ceil(npc.lifeTimer)}s)`, sx, sy - 25);
+  }
+
+  // 繪製特殊道具
+  for (const sp of gameState.specialItems) {
+    const { sx, sy } = getWrappedScreenPos(sp.x, sp.y);
+    const bob = Math.sin(sp.pulse) * 4;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 18, 0, Math.PI * 2);
+    if (sp.type === "magnet") {
+      ctx.fillStyle = "rgba(76, 201, 240, 0.25)";
+      ctx.fill();
+      ctx.font = "20px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("🧲", sx, sy + 7 + bob);
+    } else if (sp.type === "heart") {
+      ctx.fillStyle = "rgba(255, 89, 94, 0.25)";
+      ctx.fill();
+      ctx.font = "20px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("❤️", sx, sy + 7 + bob);
+    } else if (sp.type === "trap") {
+      ctx.fillStyle = "rgba(155, 93, 229, 0.28)";
+      ctx.fill();
+      ctx.strokeStyle = "#c77dff"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = "20px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("☠️", sx, sy + 7 + bob);
+    }
+  }
+
+  // 繪製範圍特效（含大招衝擊波）
+  for (const ef of gameState.effects) {
+    const { sx, sy } = getWrappedScreenPos(ef.x, ef.y);
+    ctx.beginPath();
+    ctx.arc(sx, sy, ef.r, 0, Math.PI * 2);
+    if (ef.type === "explosion" || ef.type === "ult_mingjiao") {
+      ctx.fillStyle = "rgba(255, 94, 0, 0.38)";
+    } else if (ef.type === "ult_gaibang") {
+      ctx.fillStyle = "rgba(255, 183, 3, 0.32)";
+    } else {
+      ctx.fillStyle = "rgba(144, 224, 239, 0.28)";
+    }
+    ctx.fill();
+  }
+
+  // 繪製敵人
+  for (const e of gameState.enemies) {
+    const { sx, sy } = getWrappedScreenPos(e.x, e.y);
+    ctx.fillStyle = e.color;
+    ctx.beginPath(); ctx.arc(sx, sy, e.r, 0, Math.PI * 2); ctx.fill();
+    if (e.isBoss || e.isElite) {
+      ctx.strokeStyle = e.isBoss ? "#ffd700" : "#e0aaff";
+      ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(e.name, sx, sy - e.r - 5);
+    }
+  }
+
+  // 繪製投射物
+  for (const pr of gameState.projectiles) {
+    const { sx, sy } = getWrappedScreenPos(pr.x, pr.y);
+    if (pr.type === "yequan_small" || pr.type === "yequan_max") {
+      ctx.font = pr.type === "yequan_max" ? "36px sans-serif" : "18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(pr.icon, sx, sy + 8);
+    } else if (pr.type === "dragon") {
+      ctx.fillStyle = "#ffb703";
+      ctx.beginPath(); ctx.arc(sx, sy, pr.r, 0, Math.PI * 2); ctx.fill();
+    } else if (pr.type === "bomb") {
+      ctx.fillStyle = "#222";
+      ctx.beginPath(); ctx.arc(sx, sy, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ff4d4d";
+      ctx.beginPath(); ctx.arc(sx, sy - 10, 4, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = pr.color || "#ff758f";
+      ctx.beginPath(); ctx.arc(sx, sy, pr.r * 0.6, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // 繪製跟隨俠客隊友
+  saveData.activeAllies.forEach((allyId, idx) => {
+    const ally = ALLIES_DATA.find(a => a.id === allyId);
+    const ox = cx - p.facing.x * (28 + idx * 22) + (idx === 0 ? -14 : 14);
+    const oy = cy - p.facing.y * (28 + idx * 22) + 12;
+    ctx.fillStyle = "#52b788";
+    ctx.beginPath(); ctx.arc(ox, oy, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#d8f3dc"; ctx.font = "10px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(ally.name, ox, oy - 13);
+  });
+
+  // 繪製主角「小蝦米」
+  ctx.fillStyle = "#e6b85c";
+  ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#ffd97d"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("小蝦米", cx, cy - 18);
+
+  // 浮動文字（橘色爆擊無震動）
+  for (const ft of gameState.floatTexts) {
+    const { sx, sy } = getWrappedScreenPos(ft.x, ft.y);
+    ctx.fillStyle = ft.color;
+    ctx.font = `bold ${ft.size}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText(ft.text, sx, sy);
+  }
+
+  // 手機虛擬搖桿指示圈
+  if (joyActive) {
+    ctx.strokeStyle = "rgba(255,255,255,0.3)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(joyOrigin.x, joyOrigin.y, 40, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(230,184,92,0.5)";
+    ctx.beginPath(); ctx.arc(joyOrigin.x + joyVec.x * 30, joyOrigin.y + joyVec.y * 30, 16, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// 初始化載入
+loadGame();
+renderHub();
 </script>
 </body>
 </html>
