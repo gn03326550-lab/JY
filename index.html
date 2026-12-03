@@ -479,11 +479,16 @@
       <div class="mp-bar-fill" id="hudMpFill"></div>
       <div class="mp-text" id="hudMpText">內力蓄氣：0%</div>
     </div>
-    <div class="hud-stats">
+    <div class="hud-stats" style="flex-wrap:wrap; gap:6px;">
       <span>❤️ <b id="hudHp">100/100</b></span>
       <span>⏱️ <b id="hudTime">00:00</b></span>
       <span>💰 <b id="hudSilver">0</b> | 📦 <b id="hudChests">0</b></span>
-      <button onclick="endBattle(true)">撤退回城</button>
+      <div style="display:flex; gap:4px; flex-wrap:wrap;">
+        <button id="btnHudAutoUpgrade" onclick="toggleAutoUpgrade()">🤖 自動升：關</button>
+        <button id="btnGameSpeed" onclick="cycleGameSpeed()">⏩ 戰速：1x</button>
+        <button id="btnSpawnSpeed" onclick="cycleSpawnSpeed()">👹 刷怪：1x</button>
+        <button onclick="endBattle(true)">撤退回城</button>
+      </div>
     </div>
     <div class="hud-banners" id="hudBanners"></div>
   </div>
@@ -492,8 +497,11 @@
 <!-- 升級三選一彈窗 -->
 <div id="levelUpModal" class="modal-overlay">
   <div class="modal-box">
-    <h3 style="color:var(--gold-bright); margin-top:0;">✨ 領悟武學奧義 ✨</h3>
-    <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;" id="slotLockHint"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+      <h3 style="color:var(--gold-bright); margin:0;">✨ 領悟武學奧義 ✨</h3>
+      <button id="btnModalAutoUpgrade" onclick="toggleAutoUpgrade()" style="font-size:0.74rem; padding:4px 8px;">🤖 自動升級：關</button>
+    </div>
+    <div style="font-size:0.75rem; color:var(--text-muted); margin:6px 0 8px 0;" id="slotLockHint"></div>
     <div id="upgradeOptions"></div>
     <button id="btnCloseUpgradeModal" style="display:none; width:100%; margin-top:6px;" onclick="closeUpgradeAndAutoRandom()">✕ 關閉選單（由系統自動隨機強化）</button>
   </div>
@@ -581,12 +589,36 @@ const SECTS = [
 ];
 
 const ALLIES_DATA = [
-  { id: "linghu", name: "令狐沖", skill: "獨孤九劍", desc: "每隔2.2秒斬出青白破氣劍弧", cost: 400 },
-  { id: "hufei", name: "胡斐", skill: "胡家刀法", desc: "近身快速揮出霸道刀氣擊退敵人", cost: 350 },
-  { id: "tian", name: "田伯光", skill: "狂風刀法", desc: "提升主角10%跑速並協助斬擊", cost: 300 },
-  { id: "zhang", name: "張無忌", skill: "九陽真氣", desc: "提升主角15%內力加成並灼燒近身敵", cost: 600 },
-  { id: "duanyu", name: "段譽", skill: "六脈神劍", desc: "遠程射出六色無形劍氣點殺強敵", cost: 550 },
-  { id: "wang", name: "王語嫣", skill: "武學指點", desc: "提升25%銀兩掉落與10%爆擊率", cost: 500 }
+  {
+    id: "linghu", name: "令狐沖", skill: "獨孤九劍",
+    desc: "每隔2.2秒斬出青白破氣劍弧", cost: 400,
+    prWeapon: { name: "玄鐵重劍・無招", cost: 650, desc: "專武覺醒：劍弧間隔減半、傷害翻倍並附加3連破氣劍氣" }
+  },
+  {
+    id: "hufei", name: "胡斐", skill: "胡家刀法",
+    desc: "近身快速揮出霸道刀氣擊退敵人", cost: 350,
+    prWeapon: { name: "闖王寶刀・開山", cost: 550, desc: "專武覺醒：刀氣範圍與傷害翻倍、擊退力大幅強化" }
+  },
+  {
+    id: "tian", name: "田伯光", skill: "狂風刀法",
+    desc: "提升主角10%跑速並協助斬擊", cost: 300,
+    prWeapon: { name: "快刀・狂風絕息", cost: 500, desc: "專武覺醒：跑速加成翻倍(+20%)並每1.2秒狂風斬擊" }
+  },
+  {
+    id: "zhang", name: "張無忌", skill: "九陽真氣",
+    desc: "提升主角15%內力加成並灼燒近身敵", cost: 600,
+    prWeapon: { name: "聖火令・乾坤真氣", cost: 900, desc: "專武覺醒：內力加成翻倍(+30%)、灼燒半徑與傷害翻倍" }
+  },
+  {
+    id: "duanyu", name: "段譽", skill: "六脈神劍",
+    desc: "遠程射出六色無形劍氣點殺強敵", cost: 550,
+    prWeapon: { name: "六脈劍譜・無相神功", cost: 850, desc: "專武覺醒：劍氣射速翻倍、傷害翻倍並改為12道齊射" }
+  },
+  {
+    id: "wang", name: "王語嫣", skill: "武學指點",
+    desc: "提升25%銀兩掉落與10%爆擊率", cost: 500,
+    prWeapon: { name: "琅嬛玉洞・武學總綱", cost: 750, desc: "專武覺醒：銀兩掉落(+50%)與爆擊率(+20%)全面翻倍" }
+  }
 ];
 
 const SLOT_NAMES = {
@@ -653,7 +685,9 @@ let saveData = {
   equipped: { weapon: null, helmet: null, armor: null, accessory: null, boots: null },
   bag: [],
   unlockedAllies: ["linghu"],
-  activeAllies: ["linghu"]
+  activeAllies: ["linghu"],
+  unlockedAllyWeapons: [],
+  autoUpgrade: false
 };
 
 function loadGame() {
@@ -700,9 +734,10 @@ function getPlayerTotalStats() {
     coeffSpd += item.cSpd || 0;
   });
 
-  if (saveData.activeAllies.includes("tian")) coeffSpd += 0.10;
-  if (saveData.activeAllies.includes("zhang")) coeffMp += 0.15;
-  if (saveData.activeAllies.includes("wang")) critRate += 0.10;
+  const wps = saveData.unlockedAllyWeapons || [];
+  if (saveData.activeAllies.includes("tian")) coeffSpd += wps.includes("tian") ? 0.20 : 0.10;
+  if (saveData.activeAllies.includes("zhang")) coeffMp += wps.includes("zhang") ? 0.30 : 0.15;
+  if (saveData.activeAllies.includes("wang")) critRate += wps.includes("wang") ? 0.20 : 0.10;
 
   return {
     baseAtk, baseDef, baseMp, baseSpd, baseAspd,
@@ -816,9 +851,11 @@ function renderHub() {
 
   const allyGrid = document.getElementById("allyGrid");
   allyGrid.innerHTML = "";
+  if (!Array.isArray(saveData.unlockedAllyWeapons)) saveData.unlockedAllyWeapons = [];
   ALLIES_DATA.forEach(a => {
     const unlocked = saveData.unlockedAllies.includes(a.id);
     const active = saveData.activeAllies.includes(a.id);
+    const hasWp = saveData.unlockedAllyWeapons.includes(a.id);
     const div = document.createElement("div");
     div.className = `ally-card ${active ? "equipped" : ""}`;
     let btnHtml = "";
@@ -827,10 +864,16 @@ function renderHub() {
     } else {
       btnHtml = `<button style="width:100%; margin-top:6px;" class="${active ? "primary" : ""}" onclick="toggleAlly('${a.id}')">${active ? "✓ 出戰中 (點擊下陣)" : "派遣出戰"}</button>`;
     }
+    const wpBtnHtml = hasWp
+      ? `<div style="margin-top:6px; font-size:0.72rem; color:#ffd166;">⚔️ 專武已覺醒：【${a.prWeapon.name}】</div>`
+      : `<button style="width:100%; margin-top:5px; font-size:0.72rem;" onclick="unlockAllyWeapon('${a.id}', ${a.prWeapon.cost})" ${saveData.silver < a.prWeapon.cost ? "disabled" : ""}>鍛造專武 (${a.prWeapon.cost}兩)</button>`;
+
     div.innerHTML = `
       <div style="font-weight:bold; color:var(--gold-bright);">${a.name} <span style="font-size:0.72rem; color:#ffad66;">[${a.skill}]</span></div>
       <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">${a.desc}</div>
+      <div style="font-size:0.7rem; color:#90e0ef; margin-top:4px;">${a.prWeapon.desc}</div>
       ${btnHtml}
+      ${wpBtnHtml}
     `;
     allyGrid.appendChild(div);
   });
@@ -969,6 +1012,16 @@ function toggleAlly(id) {
   }
   saveGame();
   renderHub();
+}
+
+function unlockAllyWeapon(id, cost) {
+  if (!Array.isArray(saveData.unlockedAllyWeapons)) saveData.unlockedAllyWeapons = [];
+  if (saveData.silver >= cost && !saveData.unlockedAllyWeapons.includes(id)) {
+    saveData.silver -= cost;
+    saveData.unlockedAllyWeapons.push(id);
+    saveGame();
+    renderHub();
+  }
 }
 
 function openSaveModal() {
@@ -1112,10 +1165,13 @@ function startBattle() {
     drops: [],
     specialItems: [],
     floatTexts: [],
+    gameSpeed: 1,      // 1, 2, 3 倍速
+    spawnSpeed: 1,     // 1, 2, 3 出怪倍速
     spawnTimer: 0,
     bossTimer: 0,
     specialTimer: 4
   };
+  syncSpeedAndAutoButtons();
 
   spawnSpecialItem("magnet", 140, -60);
   spawnSpecialItem("heart", -130, 80);
@@ -1323,6 +1379,63 @@ function castSectUltimate(isEcho = false) {
 /* ==========================================================================
    升級三選一（最多 5 格鎖定，每項最高 10 等，每級 +5%）
    ========================================================================== */
+function toggleAutoUpgrade() {
+  saveData.autoUpgrade = !saveData.autoUpgrade;
+  saveGame();
+  syncSpeedAndAutoButtons();
+  if (saveData.autoUpgrade && document.getElementById("levelUpModal").style.display === "flex") {
+    pickAutoUpgradeFromCurrentModal();
+  }
+}
+
+function cycleGameSpeed() {
+  if (!gameState) return;
+  gameState.gameSpeed = gameState.gameSpeed === 1 ? 2 : (gameState.gameSpeed === 2 ? 3 : 1);
+  syncSpeedAndAutoButtons();
+}
+
+function cycleSpawnSpeed() {
+  if (!gameState) return;
+  gameState.spawnSpeed = gameState.spawnSpeed === 1 ? 2 : (gameState.spawnSpeed === 2 ? 3 : 1);
+  syncSpeedAndAutoButtons();
+}
+
+function syncSpeedAndAutoButtons() {
+  const autoOn = !!saveData.autoUpgrade;
+  const gSpd = gameState ? gameState.gameSpeed : 1;
+  const sSpd = gameState ? gameState.spawnSpeed : 1;
+  const b1 = document.getElementById("btnHudAutoUpgrade");
+  const b2 = document.getElementById("btnModalAutoUpgrade");
+  const b3 = document.getElementById("btnGameSpeed");
+  const b4 = document.getElementById("btnSpawnSpeed");
+  if (b1) b1.innerText = autoOn ? "🤖 自動升：開" : "🤖 自動升：關";
+  if (b2) b2.innerText = autoOn ? "🤖 自動升級：開" : "🤖 自動升級：關";
+  if (b3) b3.innerText = `⏩ 戰速：${gSpd}x`;
+  if (b4) b4.innerText = `👹 刷怪：${sSpd}x`;
+}
+
+let currentModalChoices = [];
+function pickAutoUpgradeFromCurrentModal() {
+  if (!currentModalChoices || currentModalChoices.length === 0) return;
+  const c = currentModalChoices[0];
+  executeUpgradeChoice(c);
+}
+
+function executeUpgradeChoice(c) {
+  const p = gameState.player;
+  if (c.kind === "skill") {
+    p.skills[c.key]++;
+  } else if (c.kind === "passive") {
+    applyPassiveUpgrade(c.key);
+  } else if (c.kind === "random_passive") {
+    applyRandomOwnedPassive();
+  } else if (c.kind === "heal") {
+    p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.5));
+    if (p.ult.state === "charging") p.ult.energy = 100;
+  }
+  resumeFromUpgradeModal();
+}
+
 function triggerLevelUp() {
   battleRunning = false;
   const p = gameState.player;
@@ -1404,21 +1517,16 @@ function triggerLevelUp() {
     div.className = "upgrade-option";
     div.innerHTML = `<div style="font-weight:bold; color:var(--gold-bright);">${c.title}</div><div style="font-size:0.8rem; color:#ccc; margin-top:3px;">${c.desc}</div>`;
     div.onclick = () => {
-      if (c.kind === "skill") {
-        p.skills[c.key]++;
-      } else if (c.kind === "passive") {
-        applyPassiveUpgrade(c.key);
-      } else if (c.kind === "random_passive") {
-        applyRandomOwnedPassive();
-      } else if (c.kind === "heal") {
-        p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.5));
-        if (p.ult.state === "charging") p.ult.energy = 100;
-      }
-      resumeFromUpgradeModal();
+      executeUpgradeChoice(c);
     };
     box.appendChild(div);
   });
 
+  currentModalChoices = combinedPool;
+  if (saveData.autoUpgrade) {
+    pickAutoUpgradeFromCurrentModal();
+    return;
+  }
   document.getElementById("levelUpModal").style.display = "flex";
 }
 
@@ -1490,8 +1598,10 @@ function returnToHub() {
    ========================================================================== */
 function battleLoop(now) {
   if (!battleRunning) return;
-  const dt = Math.min(0.05, (now - gameState.lastTime) / 1000);
+  const rawDt = Math.min(0.05, (now - gameState.lastTime) / 1000);
   gameState.lastTime = now;
+  const speed = gameState ? (gameState.gameSpeed || 1) : 1;
+  const dt = rawDt * speed;
   gameState.time += dt;
 
   updateBattle(dt);
@@ -1636,10 +1746,11 @@ function updateBattle(dt) {
     }
   }
 
-  // 3. 刷怪邏輯
-  gameState.spawnTimer += dt;
-  const spawnInterval = Math.max(0.24, 1.1 - gameState.time * 0.007);
-  if (gameState.spawnTimer >= spawnInterval && gameState.enemies.length < 130) {
+  // 3. 刷怪邏輯（支援刷怪倍速 1x/2x/3x）
+  const sSpd = gameState.spawnSpeed || 1;
+  gameState.spawnTimer += dt * sSpd;
+  const spawnInterval = Math.max(0.18, 1.1 - gameState.time * 0.007);
+  if (gameState.spawnTimer >= spawnInterval && gameState.enemies.length < 220) {
     gameState.spawnTimer = 0;
     const angle = Math.random() * Math.PI * 2;
     const dist = Math.max(canvas.width, canvas.height) * 0.58;
@@ -1674,12 +1785,12 @@ function updateBattle(dt) {
     addFloatText(p.x, p.y - 60, `⚠️ 強敵【${bName}】現身！`, "#ff4d4d", 18);
   }
 
-  // 特殊道具（磁鐵、愛心、陷阱）
+  // 特殊道具（磁鐵、愛心、精英陷阱、30隻小怪包圍陷阱）
   gameState.specialTimer -= dt;
   if (gameState.specialTimer <= 0) {
     gameState.specialTimer = 11;
-    if (gameState.specialItems.length < 8) {
-      const types = ["magnet", "heart", "trap"];
+    if (gameState.specialItems.length < 9) {
+      const types = ["magnet", "heart", "trap", "swarm_trap"];
       const pick = types[Math.floor(Math.random() * types.length)];
       spawnSpecialItem(pick);
     }
@@ -1701,6 +1812,22 @@ function updateBattle(dt) {
         spawnElitePack(p.x, p.y);
         gameState.effects.push({ type: "explosion", x: p.x, y: p.y, r: 150, life: 0.4 });
         addFloatText(p.x, p.y - 40, "⚠️ 誤觸機關！5名精英高手圍攻！", "#c77dff", 17);
+      } else if (sp.type === "swarm_trap") {
+        const mult = getEnemyScale("mob");
+        for (let k = 0; k < 30; k++) {
+          const ang = (Math.PI * 2 / 30) * k;
+          const dist = 125 + (k % 3) * 18;
+          gameState.enemies.push({
+            x: wrapCoord(p.x + Math.cos(ang) * dist, ARENA_HALF_W),
+            y: wrapCoord(p.y + Math.sin(ang) * dist, ARENA_HALF_H),
+            name: "嘍囉",
+            hp: 20 * mult, maxHp: 20 * mult,
+            spd: 86, dmg: 9 * mult, r: 13,
+            color: "#c97b4b", isElite: false, isBoss: false
+          });
+        }
+        gameState.effects.push({ type: "explosion", x: p.x, y: p.y, r: 165, life: 0.4 });
+        addFloatText(p.x, p.y - 42, "🕸️ 踩中伏兵陷阱！30隻小怪包圍！", "#ff9f1c", 17);
       }
       gameState.specialItems.splice(i, 1);
     }
@@ -1852,41 +1979,66 @@ function updateBattle(dt) {
     }
   }
 
-  // 6. 俠客助戰系統
+  // 6. 俠客助戰系統（擁有專武時表現翻倍）
+  const unlockedWps = saveData.unlockedAllyWeapons || [];
   saveData.activeAllies.forEach((allyId, idx) => {
     const key = `ally${idx}`;
-    p.timers[key] += dt;
+    const hasWp = unlockedWps.includes(allyId);
+    const wpMult = hasWp ? 2.0 : 1.0;
+    p.timers[key] += dt * (hasWp ? 1.5 : 1.0);
     if (allyId === "linghu" && p.timers[key] >= 2.2) {
       p.timers[key] = 0;
       const t = getNearestEnemy(p.x, p.y);
       if (t) {
         const { dx, dy } = getWrappedDelta(p.x, p.y, t.x, t.y);
-        const ang = Math.atan2(dy, dx);
-        gameState.projectiles.push({
-          type: "sword", color: "#90e0ef", x: p.x, y: p.y,
-          vx: Math.cos(ang) * 500, vy: Math.sin(ang) * 500,
-          r: 18, dmg: st.atk * 2.1, pierce: 4, life: 1.1
-        });
+        const baseAng = Math.atan2(dy, dx);
+        const count = hasWp ? 3 : 1;
+        for (let k = 0; k < count; k++) {
+          const ang = baseAng + (count > 1 ? (k - 1) * 0.16 : 0);
+          gameState.projectiles.push({
+            type: "sword", color: hasWp ? "#ffd166" : "#90e0ef", x: p.x, y: p.y,
+            vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520,
+            r: hasWp ? 24 : 18, dmg: st.atk * 2.1 * wpMult, pierce: hasWp ? 8 : 4, life: 1.2
+          });
+        }
       }
     } else if (allyId === "hufei" && p.timers[key] >= 1.8) {
       p.timers[key] = 0;
-      gameState.effects.push({ type: "dagou", x: p.x, y: p.y, r: 85, life: 0.25 });
+      const hitR = hasWp ? 150 : 95;
+      gameState.effects.push({ type: "dagou", x: p.x, y: p.y, r: hitR, life: 0.25 });
       for (const e of gameState.enemies) {
-        if (getWrappedDelta(p.x, p.y, e.x, e.y).dist < 95) dealDamage(e, st.atk * 1.4, st);
+        const { dx, dy, dist } = getWrappedDelta(p.x, p.y, e.x, e.y);
+        if (dist < hitR) {
+          dealDamage(e, st.atk * 1.4 * wpMult, st);
+          if (hasWp && dist > 0) {
+            e.x = wrapCoord(e.x + (dx / dist) * 45, ARENA_HALF_W);
+            e.y = wrapCoord(e.y + (dy / dist) * 45, ARENA_HALF_H);
+          }
+        }
       }
+    } else if (allyId === "tian" && hasWp && p.timers[key] >= 1.2) {
+      p.timers[key] = 0;
+      const ang = Math.atan2(p.facing.y, p.facing.x);
+      gameState.projectiles.push({
+        type: "sword", color: "#80ed99", x: p.x, y: p.y,
+        vx: Math.cos(ang) * 560, vy: Math.sin(ang) * 560,
+        r: 20, dmg: st.atk * 2.0, pierce: 5, life: 1.0
+      });
     } else if (allyId === "duanyu" && p.timers[key] >= 2.4) {
       p.timers[key] = 0;
-      for (let i = 0; i < 6; i++) {
-        const ang = (Math.PI * 2 / 6) * i + gameState.time;
+      const rays = hasWp ? 12 : 6;
+      for (let i = 0; i < rays; i++) {
+        const ang = (Math.PI * 2 / rays) * i + gameState.time;
         gameState.projectiles.push({
           type: "sword", color: "#ff70a6", x: p.x, y: p.y,
-          vx: Math.cos(ang) * 480, vy: Math.sin(ang) * 480,
-          r: 10, dmg: st.atk * 1.15, pierce: 2, life: 1.1
+          vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520,
+          r: hasWp ? 14 : 10, dmg: st.atk * 1.15 * wpMult, pierce: hasWp ? 4 : 2, life: 1.2
         });
       }
     } else if (allyId === "zhang") {
+      const burnR = hasWp ? 135 : 75;
       for (const e of gameState.enemies) {
-        if (getWrappedDelta(p.x, p.y, e.x, e.y).dist < 75) e.hp -= st.atk * 0.8 * dt;
+        if (getWrappedDelta(p.x, p.y, e.x, e.y).dist < burnR) e.hp -= st.atk * 0.8 * wpMult * dt;
       }
     }
   });
@@ -1927,7 +2079,8 @@ function updateBattle(dt) {
   }
 
   // 8. 敵人移動、死亡掉落與統一防禦減傷
-  const wangBonus = saveData.activeAllies.includes("wang") ? 1.25 : 1.0;
+  const wangHasWp = (saveData.unlockedAllyWeapons || []).includes("wang");
+  const wangBonus = saveData.activeAllies.includes("wang") ? (wangHasWp ? 1.50 : 1.25) : 1.0;
   for (let i = gameState.enemies.length - 1; i >= 0; i--) {
     const e = gameState.enemies[i];
     if (e.hp <= 0) {
@@ -1948,7 +2101,7 @@ function updateBattle(dt) {
           val: Math.round((e.isBoss ? 60 : (e.isElite ? 22 : 5 + saveData.realm * 3)) * wangBonus)
         });
       }
-      if (e.isBoss || (e.isElite && Math.random() < 0.25) || Math.random() < 0.025) {
+      if (e.isBoss || (e.isElite && Math.random() < 0.25) || Math.random() < 0.025 || Math.random() < 0.001) {
         gameState.drops.push({ type: "chest", x: wrapCoord(e.x - 8, ARENA_HALF_W), y: e.y, val: 1 });
       }
       gameState.enemies.splice(i, 1);
@@ -2172,6 +2325,12 @@ function renderBattle() {
       ctx.strokeStyle = "#c77dff"; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.font = "20px sans-serif"; ctx.textAlign = "center";
       ctx.fillText("☠️", sx, sy + 7 + bob);
+    } else if (sp.type === "swarm_trap") {
+      ctx.fillStyle = "rgba(255, 159, 28, 0.28)";
+      ctx.fill();
+      ctx.strokeStyle = "#ff9f1c"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = "20px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("🕸️", sx, sy + 7 + bob);
     }
   }
 
