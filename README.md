@@ -1,2 +1,1 @@
-# A-THAILAND-
-A-THAILAND 抽獎
+# 金庸倖存
