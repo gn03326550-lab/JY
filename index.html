@@ -442,12 +442,16 @@
         品階係數：凡品+0% ｜ 良品+10% ｜ 精品+20% ｜ 神兵+30% ｜ 傳說+40%（鞋子主跑速、飾品主內力）
       </div>
       <div class="equip-slots" id="equipSlots"></div>
-      <div class="bag-header">
-        <span>行囊神兵 (<span id="bagCount">0</span>/20)</span>
-        <div style="display:flex; gap:6px;">
+      <div class="bag-header" style="flex-wrap:wrap; gap:6px;">
+        <span>行囊神兵 (<span id="bagCount">0</span>/50)</span>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
           <button class="primary" onclick="openChest()" id="btnOpenChest">開啟寶箱 (0)</button>
+          <button class="primary" onclick="openChestMax()" id="btnOpenChestMax">一鍵開滿</button>
           <button onclick="salvageLowItems()">一鍵熔煉低階</button>
         </div>
+      </div>
+      <div style="font-size:0.74rem; color:#ffd166; margin-bottom:6px;">
+        🔨 裝備強化：消耗 5 件【同部位・同階級】裝備可強化 +1（每次強化使裝備基礎能力 +10%，已裝備與行囊皆可強化）
       </div>
       <div class="bag-grid" id="bagGrid"></div>
     </div>
@@ -673,7 +677,8 @@ const PASSIVE_POOL = [
   { id: "p_spd", name: "神行百變", desc: "移動速度 +5%（最高10等共+50%）" },
   { id: "p_crit", name: "會心一擊", desc: "爆擊率 +5%（最高10等共+50%）" },
   { id: "p_aspd", name: "唯快不破", desc: "普通招式攻速 +5%（最高10等共+50%）" },
-  { id: "p_hp",  name: "易筋洗髓", desc: "氣血上限 +5% 並回復氣血（最高10等）" }
+  { id: "p_hp",  name: "易筋洗髓", desc: "氣血上限 +5% 並回復氣血（最高10等）" },
+  { id: "p_exp", name: "天賦異稟", desc: "每級 +10% 經驗獲取（滿10級共 +100% 經驗）" }
 ];
 
 let saveData = {
@@ -714,7 +719,7 @@ function getPlayerTotalStats() {
   const baseAtk = (16 + (saveData.stats.body - 1) * 5) * realmMult;
   const baseDef = (5 + (saveData.stats.body - 1) * 2.5) * realmMult;
   const baseMp  = (100 + (saveData.stats.spirit - 1) * 20) * realmMult;
-  const baseSpd = 2.75 + Math.min(1.8, (saveData.stats.meridian - 1) * 0.06);
+  const baseSpd = 5.50 + Math.min(3.6, (saveData.stats.meridian - 1) * 0.12);
   const baseAspd = 1.0 + (saveData.stats.meridian - 1) * 0.03;
   let maxHp = Math.floor((140 + (saveData.stats.body - 1) * 24 + (saveData.stats.spirit - 1) * 10) * realmMult);
 
@@ -819,30 +824,47 @@ function renderHub() {
     const item = saveData.equipped[slot];
     const div = document.createElement("div");
     div.className = `slot-box ${item ? RARITIES[item.rarity].cls : ""}`;
-    div.innerHTML = item
-      ? `<div class="slot-title">${SLOT_NAMES[slot]}</div><b>${item.name}</b><div style="font-size:0.66rem;">${item.summary}</div>`
-      : `<div class="slot-title">${SLOT_NAMES[slot]}</div><span style="color:#555;">空缺</span>`;
+    if (item) {
+      const enh = item.enhance || 0;
+      const canEnhEq = canEnhanceTargetItem(item, null);
+      div.innerHTML = `
+        <div class="slot-title">${SLOT_NAMES[slot]}</div>
+        <b>${item.name}${enh > 0 ? ` +${enh}` : ""}</b>
+        <div style="font-size:0.66rem;">${item.summary}</div>
+        ${canEnhEq ? `<button style="margin-top:3px; padding:1px 4px; font-size:0.64rem;" onclick="enhanceEquipped('${slot}')">強化+1</button>` : ""}
+      `;
+    } else {
+      div.innerHTML = `<div class="slot-title">${SLOT_NAMES[slot]}</div><span style="color:#555;">空缺</span>`;
+    }
     slotsEl.appendChild(div);
   });
 
   document.getElementById("bagCount").innerText = saveData.bag.length;
   const btnChest = document.getElementById("btnOpenChest");
   btnChest.innerText = `開啟寶箱 (${saveData.chests})`;
-  btnChest.disabled = saveData.chests <= 0 || saveData.bag.length >= 20;
+  btnChest.disabled = saveData.chests <= 0 || saveData.bag.length >= 50;
+
+  const btnChestMax = document.getElementById("btnOpenChestMax");
+  if (btnChestMax) {
+    btnChestMax.disabled = saveData.chests <= 0 || saveData.bag.length >= 50;
+  }
 
   const bagGrid = document.getElementById("bagGrid");
   bagGrid.innerHTML = "";
   saveData.bag.forEach((item, idx) => {
     const r = RARITIES[item.rarity];
+    const enh = item.enhance || 0;
+    const canEnhBag = canEnhanceTargetItem(item, idx);
     const div = document.createElement("div");
     div.className = `item-card ${r.cls}`;
     div.innerHTML = `
       <div>
-        <div><b>[${r.name}] ${item.name}</b></div>
+        <div><b>[${r.name}] ${item.name}${enh > 0 ? ` +${enh}` : ""}</b></div>
         <div style="font-size:0.68rem; color:#ccc;">${SLOT_NAMES[item.slot]}・${item.summary}</div>
       </div>
       <div style="display:flex; flex-direction:column; gap:3px;">
         <button style="padding:2px 6px; font-size:0.72rem;" onclick="equipItem(${idx})">裝備</button>
+        ${canEnhBag ? `<button style="padding:2px 6px; font-size:0.72rem;" onclick="enhanceBagItem(${idx})">強化+1</button>` : ""}
         <button style="padding:2px 6px; font-size:0.72rem;" onclick="sellItem(${idx})">熔煉</button>
       </div>
     `;
@@ -911,13 +933,37 @@ function doBreakthrough() {
   }
 }
 
-function openChest() {
-  if (saveData.chests <= 0 || saveData.bag.length >= 20) return;
-  saveData.chests--;
+function recalcItemStats(item) {
+  const enh = item.enhance || 0;
+  const enhMult = 1 + enh * 0.10; // 每強化 +1，基礎能力 +10%
+  const coeff = RARITIES[item.rarity].coeff;
+  const baseHpBonus = Math.round((14 + item.rarity * 16) * (1 + saveData.realm * 0.2));
+
+  item.hp = 0; item.cAtk = 0; item.cDef = 0; item.cMp = 0; item.cSpd = 0;
+
+  if (item.focus === "atk") {
+    item.cAtk = Number((coeff * enhMult).toFixed(3));
+    item.hp = Math.round(baseHpBonus * 0.4 * enhMult);
+    item.summary = `攻擊+${Math.round(item.cAtk * 100)}%`;
+  } else if (item.focus === "def") {
+    item.cDef = Number((coeff * enhMult).toFixed(3));
+    item.hp = Math.round(baseHpBonus * enhMult);
+    item.summary = `防禦+${Math.round(item.cDef * 100)}% 血+${item.hp}`;
+  } else if (item.focus === "mp") {
+    item.cMp = Number((coeff * enhMult).toFixed(3));
+    item.hp = Math.round(baseHpBonus * 0.5 * enhMult);
+    item.summary = `內力+${Math.round(item.cMp * 100)}%`;
+  } else if (item.focus === "spd") {
+    item.cSpd = Number((coeff * 0.8 * enhMult).toFixed(3));
+    item.hp = Math.round(baseHpBonus * 0.4 * enhMult);
+    item.summary = `跑速+${Math.round(item.cSpd * 100)}%`;
+  }
+}
+
+function createRandomEquipment() {
   const slots = Object.keys(SLOT_NAMES);
   const slot = slots[Math.floor(Math.random() * slots.length)];
 
-  // 高品質機率下修：白 52% | 綠 28% | 藍 13% | 紫 5.5% | 金 1.5%
   const roll = Math.random();
   let rarity = 0;
   if (roll >= 0.985) rarity = 4;
@@ -926,37 +972,76 @@ function openChest() {
   else if (roll >= 0.52) rarity = 1;
   else rarity = 0;
 
-  const coeff = RARITIES[rarity].coeff; // 0, 0.1, 0.2, 0.3, 0.4
   const pool = ITEM_ARCHETYPES[slot];
   const arch = pool[Math.floor(Math.random() * pool.length)];
 
   const item = {
-    slot, rarity, name: arch.name,
-    hp: 0, cAtk: 0, cDef: 0, cMp: 0, cSpd: 0
+    slot, rarity, name: arch.name, focus: arch.focus, enhance: 0,
+    hp: 0, cAtk: 0, cDef: 0, cMp: 0, cSpd: 0, summary: ""
   };
+  recalcItemStats(item);
+  return item;
+}
 
-  const baseHpBonus = Math.round((14 + rarity * 16) * (1 + saveData.realm * 0.2));
-  const pctText = coeff > 0 ? `+${Math.round(coeff * 100)}%` : "+0%(凡品)";
+function openChest() {
+  if (saveData.chests <= 0 || saveData.bag.length >= 50) return;
+  saveData.chests--;
+  saveData.bag.push(createRandomEquipment());
+  saveGame();
+  renderHub();
+}
 
-  if (arch.focus === "atk") {
-    item.cAtk = coeff;
-    item.hp = Math.round(baseHpBonus * 0.4);
-    item.summary = `攻擊${pctText}`;
-  } else if (arch.focus === "def") {
-    item.cDef = coeff;
-    item.hp = baseHpBonus;
-    item.summary = `防禦${pctText} 血+${item.hp}`;
-  } else if (arch.focus === "mp") {
-    item.cMp = coeff;
-    item.hp = Math.round(baseHpBonus * 0.5);
-    item.summary = `內力${pctText}`;
-  } else if (arch.focus === "spd") {
-    item.cSpd = Number((coeff * 0.8).toFixed(2));
-    item.hp = Math.round(baseHpBonus * 0.4);
-    item.summary = `跑速+${Math.round(item.cSpd * 100)}%`;
+function openChestMax() {
+  let opened = 0;
+  while (saveData.chests > 0 && saveData.bag.length < 50) {
+    saveData.chests--;
+    saveData.bag.push(createRandomEquipment());
+    opened++;
   }
+  if (opened > 0) {
+    saveGame();
+    renderHub();
+  }
+}
 
-  saveData.bag.push(item);
+function findMatchingMaterials(targetItem, skipBagIdx) {
+  const indices = [];
+  for (let i = 0; i < saveData.bag.length; i++) {
+    if (i === skipBagIdx) continue;
+    const mat = saveData.bag[i];
+    if (mat.slot === targetItem.slot && mat.rarity === targetItem.rarity) {
+      indices.push(i);
+      if (indices.length === 5) break;
+    }
+  }
+  return indices;
+}
+
+function canEnhanceTargetItem(targetItem, skipBagIdx) {
+  if (!targetItem) return false;
+  return findMatchingMaterials(targetItem, skipBagIdx).length >= 5;
+}
+
+function enhanceEquipped(slot) {
+  const item = saveData.equipped[slot];
+  const mats = findMatchingMaterials(item, null);
+  if (!item || mats.length < 5) return;
+  mats.sort((a, b) => b - a).forEach(idx => saveData.bag.splice(idx, 1));
+  item.enhance = (item.enhance || 0) + 1;
+  recalcItemStats(item);
+  saveGame();
+  renderHub();
+}
+
+function enhanceBagItem(bagIdx) {
+  const item = saveData.bag[bagIdx];
+  const mats = findMatchingMaterials(item, bagIdx);
+  if (!item || mats.length < 5) return;
+  const toRemove = [...mats, bagIdx].sort((a, b) => b - a);
+  toRemove.forEach(idx => saveData.bag.splice(idx, 1));
+  item.enhance = (item.enhance || 0) + 1;
+  recalcItemStats(item);
+  const newIdx = saveData.bag.push(item) - 1;
   saveGame();
   renderHub();
 }
@@ -1167,6 +1252,8 @@ function startBattle() {
     floatTexts: [],
     gameSpeed: 1,      // 1, 2, 3 倍速
     spawnSpeed: 1,     // 1, 2, 3 出怪倍速
+    eliteTrapsCleared: 0,     // 已消滅的菁英地雷數（滿5個後黑風寨才有機會50%刷新）
+    blackWindUnlocked: false,
     spawnTimer: 0,
     bossTimer: 0,
     specialTimer: 4
@@ -1242,9 +1329,9 @@ function spawnSpecialItem(type, forceX = null, forceY = null) {
 function getEnemyScale(tier) {
   const pLv = gameState.player.lv;
   const realmScale = 1 + saveData.realm * 0.35;
-  if (tier === "mob") return realmScale * (1 + pLv * 0.5 * 0.07);
-  if (tier === "elite") return realmScale * (1 + pLv * 0.8 * 0.10);
-  return realmScale * (1 + pLv * 1.3 * 0.12);
+  if (tier === "mob") return realmScale * (1 + pLv * 0.5 * 0.14);
+  if (tier === "elite") return realmScale * (1 + pLv * 0.8 * 0.20);
+  return realmScale * (1 + pLv * 1.3 * 0.24);
 }
 
 function spawnElitePack(centerX, centerY) {
@@ -1785,14 +1872,18 @@ function updateBattle(dt) {
     addFloatText(p.x, p.y - 60, `⚠️ 強敵【${bName}】現身！`, "#ff4d4d", 18);
   }
 
-  // 特殊道具（磁鐵、愛心、精英陷阱、30隻小怪包圍陷阱）
+  // 特殊道具與地雷（磁鐵、愛心、精英陷阱、30隻小怪包圍陷阱、黑風寨地雷）
   gameState.specialTimer -= dt;
   if (gameState.specialTimer <= 0) {
     gameState.specialTimer = 11;
-    if (gameState.specialItems.length < 9) {
+    if (gameState.specialItems.length < 10) {
       const types = ["magnet", "heart", "trap", "swarm_trap"];
       const pick = types[Math.floor(Math.random() * types.length)];
       spawnSpecialItem(pick);
+    }
+    // 消滅 5 個菁英地雷後，每次刷新有 50% 機率刷出一個黑風寨地雷
+    if (gameState.eliteTrapsCleared >= 5 && Math.random() < 0.5) {
+      spawnSpecialItem("blackwind_trap");
     }
   }
 
@@ -1809,11 +1900,27 @@ function updateBattle(dt) {
         p.hp = Math.min(p.maxHp, p.hp + heal);
         addFloatText(p.x, p.y - 35, `❤️ 氣血恢復 +${heal}`, "#ff595e", 17);
       } else if (sp.type === "trap") {
-        spawnElitePack(p.x, p.y);
+        // 陷阱出現的怪物強度再強 50%（1.5x）
+        const trapMult = getEnemyScale("elite") * 1.5;
+        const eliteNames = ["青翼蝠王", "金毛獅王", "白眉鷹王", "紫衫龍王", "玄冥二老"];
+        for (let k = 0; k < 5; k++) {
+          const ang = (Math.PI * 2 / 5) * k;
+          const dist = 115;
+          gameState.enemies.push({
+            x: wrapCoord(p.x + Math.cos(ang) * dist, ARENA_HALF_W),
+            y: wrapCoord(p.y + Math.sin(ang) * dist, ARENA_HALF_H),
+            name: eliteNames[k % eliteNames.length],
+            hp: 340 * trapMult, maxHp: 340 * trapMult,
+            spd: 92, dmg: 26 * trapMult, r: 22,
+            color: "#9b5de5", isElite: true, isBoss: false
+          });
+        }
+        gameState.eliteTrapsCleared++;
         gameState.effects.push({ type: "explosion", x: p.x, y: p.y, r: 150, life: 0.4 });
-        addFloatText(p.x, p.y - 40, "⚠️ 誤觸機關！5名精英高手圍攻！", "#c77dff", 17);
+        addFloatText(p.x, p.y - 40, `⚠️ 精英陷阱 (+50%強度)！已觸發${gameState.eliteTrapsCleared}/5`, "#c77dff", 17);
       } else if (sp.type === "swarm_trap") {
-        const mult = getEnemyScale("mob");
+        // 陷阱出現的怪物強度再強 50%（1.5x）
+        const mult = getEnemyScale("mob") * 1.5;
         for (let k = 0; k < 30; k++) {
           const ang = (Math.PI * 2 / 30) * k;
           const dist = 125 + (k % 3) * 18;
@@ -1827,7 +1934,43 @@ function updateBattle(dt) {
           });
         }
         gameState.effects.push({ type: "explosion", x: p.x, y: p.y, r: 165, life: 0.4 });
-        addFloatText(p.x, p.y - 42, "🕸️ 踩中伏兵陷阱！30隻小怪包圍！", "#ff9f1c", 17);
+        addFloatText(p.x, p.y - 42, "🕸️ 30隻小怪包圍 (+50%強度)！", "#ff9f1c", 17);
+      } else if (sp.type === "blackwind_trap") {
+        // 黑風寨：1 BOSS、10 菁英、40 小怪，強度為普通怪再強化 100%（2.0x）
+        const bwMult = getEnemyScale("mob") * 2.0;
+        gameState.enemies.push({
+          x: wrapCoord(p.x + 170, ARENA_HALF_W),
+          y: wrapCoord(p.y, ARENA_HALF_H),
+          name: "黑風寨主",
+          hp: 240 * bwMult, maxHp: 240 * bwMult,
+          spd: 82, dmg: 22 * bwMult, r: 28,
+          color: "#ff2a55", isElite: false, isBoss: true
+        });
+        for (let k = 0; k < 10; k++) {
+          const ang = (Math.PI * 2 / 10) * k;
+          gameState.enemies.push({
+            x: wrapCoord(p.x + Math.cos(ang) * 150, ARENA_HALF_W),
+            y: wrapCoord(p.y + Math.sin(ang) * 150, ARENA_HALF_H),
+            name: "黑風頭目",
+            hp: 95 * bwMult, maxHp: 95 * bwMult,
+            spd: 94, dmg: 16 * bwMult, r: 20,
+            color: "#b5179e", isElite: true, isBoss: false
+          });
+        }
+        for (let k = 0; k < 40; k++) {
+          const ang = (Math.PI * 2 / 40) * k;
+          const dist = 120 + (k % 4) * 22;
+          gameState.enemies.push({
+            x: wrapCoord(p.x + Math.cos(ang) * dist, ARENA_HALF_W),
+            y: wrapCoord(p.y + Math.sin(ang) * dist, ARENA_HALF_H),
+            name: "黑風寨匪",
+            hp: 24 * bwMult, maxHp: 24 * bwMult,
+            spd: 88, dmg: 10 * bwMult, r: 14,
+            color: "#7209b7", isElite: false, isBoss: false
+          });
+        }
+        gameState.effects.push({ type: "explosion", x: p.x, y: p.y, r: 210, life: 0.5 });
+        addFloatText(p.x, p.y - 46, "🏴‍☠️ 踏入黑風寨！(1王10菁英40小怪・強度+100%)", "#ff4d6d", 18);
       }
       gameState.specialItems.splice(i, 1);
     }
@@ -2137,7 +2280,9 @@ function updateBattle(dt) {
     }
     if (dist < 24) {
       if (d.type === "xp") {
-        p.xp += d.val;
+        const lvBonus = 1 + (p.lv - 1) * 0.01; // 1級 +1% 經驗
+        const talentBonus = 1 + (p.passives["p_exp"] || 0) * 0.10; // 天賦異稟：1級+10%，滿10級+100%
+        p.xp += d.val * lvBonus * talentBonus;
         if (p.xp >= p.nextXp) {
           p.xp -= p.nextXp;
           p.lv++;
@@ -2331,6 +2476,12 @@ function renderBattle() {
       ctx.strokeStyle = "#ff9f1c"; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.font = "20px sans-serif"; ctx.textAlign = "center";
       ctx.fillText("🕸️", sx, sy + 7 + bob);
+    } else if (sp.type === "blackwind_trap") {
+      ctx.fillStyle = "rgba(255, 42, 85, 0.32)";
+      ctx.fill();
+      ctx.strokeStyle = "#ff4d6d"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = "21px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("🏴‍☠️", sx, sy + 7 + bob);
     }
   }
 
