@@ -454,10 +454,16 @@
       <div class="equip-slots" id="equipSlots"></div>
       <div class="bag-header" style="flex-wrap:wrap; gap:6px;">
         <span>行囊神兵 (<span id="bagCount">0</span>/<span id="bagCap">50</span>)</span>
-        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+        <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
           <button class="primary" onclick="openChest()" id="btnOpenChest">開啟寶箱 (0)</button>
           <button class="primary" onclick="openChestMax()" id="btnOpenChestMax">一鍵開滿</button>
-          <button onclick="salvageLowItems()">一鍵熔煉低階</button>
+          <select id="salvageKeepSelect" style="background:#241c14; color:var(--gold-bright); border:1px solid var(--panel-border); border-radius:6px; padding:5px 6px; font-size:0.78rem; font-weight:bold;">
+            <option value="1">保留良品(綠)及以上</option>
+            <option value="2" selected>保留精品(藍)及以上</option>
+            <option value="3">保留神兵(紫)及以上</option>
+            <option value="4">僅保留傳說(金)</option>
+          </select>
+          <button onclick="salvageLowItems()">一鍵熔煉</button>
         </div>
       </div>
       <div style="font-size:0.74rem; color:#ffd166; margin-bottom:6px;">
@@ -642,6 +648,16 @@ const ALLIES_DATA = [
     id: "wang", name: "王語嫣", skill: "武學指點",
     desc: "提升25%銀兩掉落與10%爆擊率", cost: 500,
     prWeapon: { name: "琅嬛玉洞・武學總綱", cost: 750, desc: "專武覺醒：銀兩掉落(+50%)與爆擊率(+20%)全面翻倍" }
+  },
+  {
+    id: "zhoubotong", name: "周伯通", skill: "左右互搏・空明拳",
+    desc: "出戰時「半吊子的左右互搏」大招二連發機率 +25%（疊加至50%），並釋放空明柔拳波",
+    unlockType: "zhou_quest", unlockReq: 100, cost: 0,
+    prWeapon: {
+      name: "九陰真經殘卷・真左右互搏",
+      unlockType: "zhou_quest_after_unlock", unlockReq: 200, cost: 0,
+      desc: "專武覺醒：半吊子的左右互搏再+25%（達75%二連發），空明拳改為雙拳齊發且傷害翻倍"
+    }
   }
 ];
 
@@ -715,6 +731,8 @@ let saveData = {
   unlockedAllies: ["linghu"],
   activeAllies: ["linghu"],
   unlockedAllyWeapons: [],
+  zhouQuestTotal: 0,
+  zhouQuestAfterUnlock: 0,
   autoUpgrade: false
 };
 
@@ -945,18 +963,20 @@ function renderHub() {
   saveData.bag.forEach((item, idx) => {
     const r = RARITIES[item.rarity];
     const enh = item.enhance || 0;
+    const locked = !!item.locked;
     const canEnhBag = canEnhanceTargetItem(item, idx);
     const div = document.createElement("div");
     div.className = `item-card ${r.cls}`;
     div.innerHTML = `
       <div>
-        <div><b>[${r.name}] ${item.name}${enh > 0 ? ` +${enh}` : ""}</b></div>
+        <div><b>${locked ? "🔒 " : ""}[${r.name}] ${item.name}${enh > 0 ? ` +${enh}` : ""}</b></div>
         <div style="font-size:0.68rem; color:#ccc;">${SLOT_NAMES[item.slot]}・${item.summary}</div>
       </div>
       <div style="display:flex; flex-direction:column; gap:3px;">
+        <button style="padding:2px 6px; font-size:0.72rem;" onclick="toggleLockBagItem(${idx})">${locked ? "🔓 解鎖" : "🔒 鎖定"}</button>
         <button style="padding:2px 6px; font-size:0.72rem;" onclick="equipItem(${idx})">裝備</button>
         ${canEnhBag ? `<button style="padding:2px 6px; font-size:0.72rem;" onclick="enhanceBagItem(${idx})">強化+1</button>` : ""}
-        <button style="padding:2px 6px; font-size:0.72rem;" onclick="sellItem(${idx})">熔煉</button>
+        ${locked ? "" : `<button style="padding:2px 6px; font-size:0.72rem;" onclick="sellItem(${idx})">熔煉</button>`}
       </div>
     `;
     bagGrid.appendChild(div);
@@ -965,6 +985,9 @@ function renderHub() {
   const allyGrid = document.getElementById("allyGrid");
   allyGrid.innerHTML = "";
   if (!Array.isArray(saveData.unlockedAllyWeapons)) saveData.unlockedAllyWeapons = [];
+  if (typeof saveData.zhouQuestTotal !== "number") saveData.zhouQuestTotal = 0;
+  if (typeof saveData.zhouQuestAfterUnlock !== "number") saveData.zhouQuestAfterUnlock = 0;
+
   ALLIES_DATA.forEach(a => {
     const unlocked = saveData.unlockedAllies.includes(a.id);
     const active = saveData.activeAllies.includes(a.id);
@@ -973,13 +996,31 @@ function renderHub() {
     div.className = `ally-card ${active ? "equipped" : ""}`;
     let btnHtml = "";
     if (!unlocked) {
-      btnHtml = `<button style="width:100%; margin-top:6px;" onclick="unlockAlly('${a.id}', ${a.cost})" ${saveData.silver < a.cost ? "disabled" : ""}>結交 (${a.cost}兩)</button>`;
+      if (a.unlockType === "zhou_quest") {
+        const cur = Math.min(saveData.zhouQuestTotal, a.unlockReq);
+        const ready = saveData.zhouQuestTotal >= a.unlockReq;
+        btnHtml = `<button style="width:100%; margin-top:6px;" class="${ready ? "primary" : ""}" onclick="unlockAlly('${a.id}', 0)" ${ready ? "" : "disabled"}>${ready ? "🎉 完成100次任務・點擊結交" : `完成周伯通任務解鎖 (${cur}/${a.unlockReq})`}</button>`;
+      } else {
+        btnHtml = `<button style="width:100%; margin-top:6px;" onclick="unlockAlly('${a.id}', ${a.cost})" ${saveData.silver < a.cost ? "disabled" : ""}>結交 (${a.cost}兩)</button>`;
+      }
     } else {
       btnHtml = `<button style="width:100%; margin-top:6px;" class="${active ? "primary" : ""}" onclick="toggleAlly('${a.id}')">${active ? "✓ 出戰中 (點擊下陣)" : "派遣出戰"}</button>`;
     }
-    const wpBtnHtml = hasWp
-      ? `<div style="margin-top:6px; font-size:0.72rem; color:#ffd166;">⚔️ 專武已覺醒：【${a.prWeapon.name}】</div>`
-      : `<button style="width:100%; margin-top:5px; font-size:0.72rem;" onclick="unlockAllyWeapon('${a.id}', ${a.prWeapon.cost})" ${saveData.silver < a.prWeapon.cost ? "disabled" : ""}>鍛造專武 (${a.prWeapon.cost}兩)</button>`;
+
+    let wpBtnHtml = "";
+    if (hasWp) {
+      wpBtnHtml = `<div style="margin-top:6px; font-size:0.72rem; color:#ffd166;">⚔️ 專武已覺醒：【${a.prWeapon.name}】</div>`;
+    } else if (a.prWeapon.unlockType === "zhou_quest_after_unlock") {
+      if (!unlocked) {
+        wpBtnHtml = `<div style="margin-top:6px; font-size:0.72rem; color:#888;">🔒 專武：需先解鎖周伯通</div>`;
+      } else {
+        const curWp = Math.min(saveData.zhouQuestAfterUnlock, a.prWeapon.unlockReq);
+        const readyWp = saveData.zhouQuestAfterUnlock >= a.prWeapon.unlockReq;
+        wpBtnHtml = `<button style="width:100%; margin-top:5px; font-size:0.72rem;" class="${readyWp ? "primary" : ""}" onclick="unlockAllyWeapon('${a.id}', 0)" ${readyWp ? "" : "disabled"}>${readyWp ? "✨ 點擊覺醒專武" : `解鎖後再完成任務 (${curWp}/${a.prWeapon.unlockReq})`}</button>`;
+      }
+    } else {
+      wpBtnHtml = `<button style="width:100%; margin-top:5px; font-size:0.72rem;" onclick="unlockAllyWeapon('${a.id}', ${a.prWeapon.cost})" ${saveData.silver < a.prWeapon.cost ? "disabled" : ""}>鍛造專武 (${a.prWeapon.cost}兩)</button>`;
+    }
 
     div.innerHTML = `
       <div style="font-weight:bold; color:var(--gold-bright);">${a.name} <span style="font-size:0.72rem; color:#ffad66;">[${a.skill}]</span></div>
@@ -1097,11 +1138,20 @@ function openChestMax() {
   }
 }
 
+function toggleLockBagItem(idx) {
+  const item = saveData.bag[idx];
+  if (!item) return;
+  item.locked = !item.locked;
+  saveGame();
+  renderHub();
+}
+
 function findMatchingMaterials(targetItem, skipBagIdx) {
   const indices = [];
   for (let i = 0; i < saveData.bag.length; i++) {
     if (i === skipBagIdx) continue;
     const mat = saveData.bag[i];
+    if (mat.locked) continue;
     if (mat.slot === targetItem.slot && mat.rarity === targetItem.rarity) {
       indices.push(i);
       if (indices.length === 5) break;
@@ -1151,17 +1201,32 @@ function equipItem(idx) {
 
 function sellItem(idx) {
   const item = saveData.bag[idx];
-  saveData.silver += (item.rarity + 1) * 25;
+  if (!item || item.locked) return;
+  const enh = item.enhance || 0;
+  if (enh > 0) {
+    const ok = confirm(`【${item.name} +${enh}】為已強化裝備，是否確定售出強化裝備？`);
+    if (!ok) return;
+  }
+  saveData.silver += (item.rarity + 1) * 25 + enh * 50;
   saveData.bag.splice(idx, 1);
   saveGame();
   renderHub();
 }
 
 function salvageLowItems() {
+  const sel = document.getElementById("salvageKeepSelect");
+  const keepMinRarity = sel ? parseInt(sel.value, 10) : 2;
+  const hasEnhancedTarget = saveData.bag.some(
+    item => !item.locked && item.rarity < keepMinRarity && (item.enhance || 0) > 0
+  );
+  if (hasEnhancedTarget) {
+    const ok = confirm("本次一鍵熔煉範圍內包含「已強化裝備」，是否確定售出強化裝備？");
+    if (!ok) return;
+  }
   let gained = 0;
   saveData.bag = saveData.bag.filter(item => {
-    if (item.rarity <= 1) {
-      gained += (item.rarity + 1) * 25;
+    if (!item.locked && item.rarity < keepMinRarity) {
+      gained += (item.rarity + 1) * 25 + (item.enhance || 0) * 50;
       return false;
     }
     return true;
@@ -1172,13 +1237,20 @@ function salvageLowItems() {
 }
 
 function unlockAlly(id, cost) {
-  if (saveData.silver >= cost && !saveData.unlockedAllies.includes(id)) {
+  const ally = ALLIES_DATA.find(a => a.id === id);
+  if (!ally || saveData.unlockedAllies.includes(id)) return;
+  if (ally.unlockType === "zhou_quest") {
+    if ((saveData.zhouQuestTotal || 0) < ally.unlockReq) return;
+    saveData.unlockedAllies.push(id);
+    saveData.zhouQuestAfterUnlock = 0;
+  } else {
+    if (saveData.silver < cost) return;
     saveData.silver -= cost;
     saveData.unlockedAllies.push(id);
-    if (saveData.activeAllies.length < 2) saveData.activeAllies.push(id);
-    saveGame();
-    renderHub();
   }
+  if (saveData.activeAllies.length < 2) saveData.activeAllies.push(id);
+  saveGame();
+  renderHub();
 }
 
 function toggleAlly(id) {
@@ -1194,12 +1266,19 @@ function toggleAlly(id) {
 
 function unlockAllyWeapon(id, cost) {
   if (!Array.isArray(saveData.unlockedAllyWeapons)) saveData.unlockedAllyWeapons = [];
-  if (saveData.silver >= cost && !saveData.unlockedAllyWeapons.includes(id)) {
+  const ally = ALLIES_DATA.find(a => a.id === id);
+  if (!ally || saveData.unlockedAllyWeapons.includes(id)) return;
+  if (ally.prWeapon.unlockType === "zhou_quest_after_unlock") {
+    if (!saveData.unlockedAllies.includes(id)) return;
+    if ((saveData.zhouQuestAfterUnlock || 0) < ally.prWeapon.unlockReq) return;
+    saveData.unlockedAllyWeapons.push(id);
+  } else {
+    if (saveData.silver < cost) return;
     saveData.silver -= cost;
     saveData.unlockedAllyWeapons.push(id);
-    saveGame();
-    renderHub();
   }
+  saveGame();
+  renderHub();
 }
 
 function openSaveModal() {
@@ -1409,7 +1488,8 @@ function updateTopBanners() {
   }
 
   if (p.huboTimer > 0) {
-    html += `<span class="hubo-banner">☯️ 半吊子的左右互搏 (25%大招二連發)：${Math.ceil(p.huboTimer)}s</span>`;
+    const pct = Math.round(getHuboTriggerChance() * 100);
+    html += `<span class="hubo-banner">☯️ 半吊子的左右互搏 (${pct}%大招二連發)：${Math.ceil(p.huboTimer)}s</span>`;
   }
 
   container.innerHTML = html;
@@ -1483,8 +1563,8 @@ function castSectUltimate(isEcho = false) {
   const mpBonus = 1 + (st.mp - 100) / 220; // 內力越高，大招威力越強
   const ultPower = (st.atk * 2.4) * mpBonus * (1 + (p.skills.sectMain - 1) * 0.15);
 
-  // 若非二連發殘影，且身上有「半吊子的左右互搏」，25% 機率在 0.2 秒後自動二連發
-  if (!isEcho && p.huboTimer > 0 && Math.random() < 0.25) {
+  // 若非二連發殘影，且身上有「半吊子的左右互搏」，基礎25%（周伯通出戰+25%=50%，專武再+25%=75%）
+  if (!isEcho && p.huboTimer > 0 && Math.random() < getHuboTriggerChance()) {
     p.pendingEchoTimers.push(0.2);
     addFloatText(p.x, p.y - 54, "☯️ 左右互搏發動！大招二連擊！", "#ffd166", 17);
   }
@@ -1831,6 +1911,17 @@ function assignZhouQuest() {
   updateTopBanners();
 }
 
+function getHuboTriggerChance() {
+  let chance = 0.25;
+  if (saveData.activeAllies.includes("zhoubotong")) {
+    chance += 0.25; // 啟動半吊子的左右互搏再多 25% -> 50%
+    if ((saveData.unlockedAllyWeapons || []).includes("zhoubotong")) {
+      chance += 0.25; // 專武覺醒再 +25% -> 75%
+    }
+  }
+  return chance;
+}
+
 function progressZhouQuest(type, amount) {
   const q = gameState.zhouEvent.activeQuest;
   if (!q || q.type !== type) return;
@@ -1838,11 +1929,17 @@ function progressZhouQuest(type, amount) {
   if (q.progress >= q.target) {
     gameState.zhouEvent.activeQuest = null;
     gameState.zhouEvent.cooldownTimer = 300; // 任務結束後冷卻 5 分鐘（300秒）
+    saveData.zhouQuestTotal = (saveData.zhouQuestTotal || 0) + 1;
+    if (saveData.unlockedAllies.includes("zhoubotong")) {
+      saveData.zhouQuestAfterUnlock = (saveData.zhouQuestAfterUnlock || 0) + 1;
+    }
+    saveGame();
     const p = gameState.player;
     p.huboTimer = 300; // 5 分鐘「半吊子的左右互搏」
     p.ult.energy = 100;
     if (p.ult.state === "cooldown") p.ult.state = "charging";
-    addFloatText(p.x, p.y - 55, "🎉 習得【半吊子的左右互搏】！(奇遇冷卻5分鐘)", "#ffd166", 18);
+    const pct = Math.round(getHuboTriggerChance() * 100);
+    addFloatText(p.x, p.y - 55, `🎉 習得【半吊子的左右互搏】(${pct}%觸發)！累計${saveData.zhouQuestTotal}次`, "#ffd166", 17);
   }
   updateTopBanners();
 }
@@ -2305,6 +2402,21 @@ function updateBattle(dt) {
       for (const e of gameState.enemies) {
         if (getWrappedDelta(p.x, p.y, e.x, e.y).dist < burnR) e.hp -= st.atk * 0.8 * wpMult * dt;
       }
+    } else if (allyId === "zhoubotong" && p.timers[key] >= 1.9) {
+      p.timers[key] = 0;
+      const t = getNearestEnemy(p.x, p.y);
+      const baseAng = t
+        ? Math.atan2(getWrappedDelta(p.x, p.y, t.x, t.y).dy, getWrappedDelta(p.x, p.y, t.x, t.y).dx)
+        : Math.atan2(p.facing.y, p.facing.x);
+      const fists = hasWp ? 2 : 1;
+      for (let f = 0; f < fists; f++) {
+        const ang = baseAng + (fists > 1 ? (f === 0 ? -0.18 : 0.18) : 0);
+        gameState.projectiles.push({
+          type: "kongming", color: "#e0aaff", x: p.x, y: p.y,
+          vx: Math.cos(ang) * 360, vy: Math.sin(ang) * 360,
+          r: hasWp ? 26 : 20, dmg: st.atk * 1.9 * wpMult, knockback: 38, pierce: hasWp ? 7 : 4, life: 1.3
+        });
+      }
     }
   });
 
@@ -2467,20 +2579,328 @@ function getWrappedScreenPos(worldX, worldY) {
   return { sx: canvas.width / 2 + dx, sy: canvas.height / 2 + dy };
 }
 
+function drawInkStrokeCircle(x, y, r, fill, stroke, lineWidth = 2) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawInkHero(sx, sy, facing, sectId, time) {
+  ctx.save();
+  ctx.translate(sx, sy);
+  const bob = Math.sin(time * 8) * 1.5;
+  const dir = facing.x >= 0 ? 1 : -1;
+
+  // 腳下水墨暈染影
+  ctx.fillStyle = "rgba(15, 12, 10, 0.35)";
+  ctx.beginPath();
+  ctx.ellipse(0, 15, 16, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 門派色帶披風（隨移動飄動）
+  const sectCloak = {
+    mingjiao: "#9e2a2b",
+    wudang: "#2b5876",
+    gaibang: "#7f5539",
+    pili: "#b5381b",
+    wuyue: "#4a4e69"
+  }[sectId] || "#7f2719";
+
+  ctx.fillStyle = sectCloak;
+  ctx.beginPath();
+  ctx.moveTo(-6 * dir, -4 + bob);
+  ctx.quadraticCurveTo(-22 * dir, 4 + Math.sin(time * 10) * 3, -18 * dir, 15);
+  ctx.lineTo(4 * dir, 13);
+  ctx.closePath();
+  ctx.fill();
+
+  // 俠客長衫身軀
+  ctx.fillStyle = "#f4efe6";
+  ctx.strokeStyle = "#1c1917";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-8, 13);
+  ctx.lineTo(-6, -4 + bob);
+  ctx.lineTo(6, -4 + bob);
+  ctx.lineTo(8, 13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 腰帶與配劍/武器
+  ctx.strokeStyle = "#8c2f27";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-7, 4 + bob);
+  ctx.lineTo(7, 4 + bob);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#2b2d42";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-12 * dir, 8 + bob);
+  ctx.lineTo(14 * dir, -5 + bob);
+  ctx.stroke();
+
+  // 竹編斗笠（經典江湖浪客造型）
+  ctx.fillStyle = "#d4a359";
+  ctx.strokeStyle = "#1c1917";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-19, -6 + bob);
+  ctx.quadraticCurveTo(0, -21 + bob, 19, -6 + bob);
+  ctx.quadraticCurveTo(0, -2 + bob, -19, -6 + bob);
+  ctx.fill();
+  ctx.stroke();
+
+  // 斗笠紅纓頂
+  ctx.fillStyle = "#c1121f";
+  ctx.beginPath();
+  ctx.arc(0, -14 + bob, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#1c1917";
+  ctx.font = "bold 11px 'Microsoft JhengHei', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("小蝦米", 0, -22 + bob);
+  ctx.restore();
+}
+
+function drawInkAlly(ox, oy, ally, time) {
+  ctx.save();
+  ctx.translate(ox, oy);
+  const bob = Math.sin(time * 7 + ox * 0.05) * 1.5;
+
+  ctx.fillStyle = "rgba(15, 12, 10, 0.28)";
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 11, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const styles = {
+    linghu:     { robe: "#4a6fa5", head: "#1c1917", prop: "sword",  tag: "令狐沖" },
+    hufei:      { robe: "#5c4738", head: "#3d2b1f", prop: "blade",  tag: "胡斐" },
+    tian:       { robe: "#6b705c", head: "#283618", prop: "fast",   tag: "田伯光" },
+    zhang:      { robe: "#bc4749", head: "#1c1917", prop: "fire",   tag: "張無忌" },
+    duanyu:     { robe: "#f8f9fa", head: "#2b2d42", prop: "fan",    tag: "段譽" },
+    wang:       { robe: "#e0aaff", head: "#3c096c", prop: "scroll", tag: "王語嫣" },
+    zhoubotong: { robe: "#ced4da", head: "#f8f9fa", prop: "tao",    tag: "周伯通" }
+  };
+  const st = styles[ally.id] || { robe: "#52b788", head: "#1c1917", prop: "sword", tag: ally.name };
+
+  // 長袍
+  ctx.fillStyle = st.robe;
+  ctx.strokeStyle = "#1c1917";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-6, 11);
+  ctx.lineTo(-4.5, -2 + bob);
+  ctx.lineTo(4.5, -2 + bob);
+  ctx.lineTo(6, 11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 頭部與髮髻/白髮
+  ctx.fillStyle = "#f1dcc5";
+  ctx.beginPath();
+  ctx.arc(0, -6 + bob, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = st.head;
+  ctx.beginPath();
+  ctx.arc(0, -9.5 + bob, 3.2, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  // 專屬特徵道具
+  if (st.prop === "sword") {
+    ctx.strokeStyle = "#2b2d42"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-7, 6 + bob); ctx.lineTo(8, -7 + bob); ctx.stroke();
+  } else if (st.prop === "blade") {
+    ctx.strokeStyle = "#1c1917"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(4, 7 + bob); ctx.lineTo(10, -6 + bob); ctx.stroke();
+  } else if (st.prop === "fire") {
+    drawInkStrokeCircle(8, 2 + bob, 3.5, "#ff6b35", "#9e2a2b", 1);
+  } else if (st.prop === "fan" || st.prop === "scroll") {
+    ctx.fillStyle = "#ffd166";
+    ctx.fillRect(5, 0 + bob, 5, 6);
+  } else if (st.prop === "tao") {
+    // 周伯通雙髮髻
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(-4.5, -10 + bob, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(4.5, -10 + bob, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = "#1c1917";
+  ctx.font = "bold 10px 'Microsoft JhengHei', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(st.tag, 0, -14 + bob);
+  ctx.restore();
+}
+
+function drawInkEnemy(sx, sy, e, time) {
+  ctx.save();
+  ctx.translate(sx, sy);
+  const r = e.r;
+  const wobble = Math.sin(time * 9 + sx * 0.03) * 1.5;
+
+  // 水墨腳底墨圈
+  ctx.fillStyle = e.isBoss ? "rgba(158, 42, 43, 0.35)" : (e.isElite ? "rgba(90, 24, 154, 0.3)" : "rgba(20, 20, 20, 0.25)");
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.85, r * 0.9, r * 0.35, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (e.isBoss) {
+    // BOSS 專屬水墨宗師霸主造型（雙角/披風/朱紅墨暈光環）
+    ctx.strokeStyle = "#9e2a2b";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 4 + Math.sin(time * 6) * 2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 霸主披風
+    ctx.fillStyle = "#2b090c";
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.9, r * 0.7);
+    ctx.lineTo(0, -r * 0.8 + wobble);
+    ctx.lineTo(r * 0.9, r * 0.7);
+    ctx.closePath();
+    ctx.fill();
+
+    // 魁梧身軀
+    ctx.fillStyle = "#590d22";
+    ctx.strokeStyle = "#1c1917";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, wobble * 0.5, r * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 霸主冠冕
+    ctx.fillStyle = "#ffb703";
+    ctx.beginPath();
+    ctx.moveTo(-10, -r * 0.65);
+    ctx.lineTo(-5, -r * 1.05);
+    ctx.lineTo(0, -r * 0.75);
+    ctx.lineTo(5, -r * 1.05);
+    ctx.lineTo(10, -r * 0.65);
+    ctx.closePath();
+    ctx.fill();
+
+    // 雙眼怒目
+    ctx.fillStyle = "#ffccd5";
+    ctx.fillRect(-7, -3, 4, 2.5);
+    ctx.fillRect(3, -3, 4, 2.5);
+
+  } else if (e.isElite) {
+    // 菁英頭目造型（紫墨護法斗笠/鬼面肩甲）
+    ctx.fillStyle = "#3c096c";
+    ctx.strokeStyle = "#1c1917";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.75, r * 0.75);
+    ctx.lineTo(-r * 0.55, -r * 0.45 + wobble);
+    ctx.lineTo(r * 0.55, -r * 0.45 + wobble);
+    ctx.lineTo(r * 0.75, r * 0.75);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 護法尖帽
+    ctx.fillStyle = "#7b2cbf";
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.85, -r * 0.35 + wobble);
+    ctx.lineTo(0, -r * 1.05 + wobble);
+    ctx.lineTo(r * 0.85, -r * 0.35 + wobble);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e0aaff";
+    ctx.beginPath();
+    ctx.arc(-4, -2 + wobble, 2, 0, Math.PI * 2);
+    ctx.arc(4, -2 + wobble, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+  } else {
+    // 小兵個別造型：依據名稱區分（山賊頭巾刀客 / 黑衣殺手蒙面 / 番邦力士光頭巨漢）
+    const name = e.name || "山賊";
+    if (name.includes("殺手")) {
+      // 黑衣夜行殺手（蒙面黑衣 + 雙匕首）
+      ctx.fillStyle = "#2b2d42";
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, wobble, r * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ef233c";
+      ctx.fillRect(-5, -2 + wobble, 10, 2); // 紅眼縫
+    } else if (name.includes("力士")) {
+      // 番邦巨漢力士（方塊重甲 + 狼牙棒）
+      ctx.fillStyle = "#6f1d1b";
+      ctx.strokeStyle = "#1c1917";
+      ctx.lineWidth = 2;
+      ctx.fillRect(-r * 0.78, -r * 0.78 + wobble, r * 1.56, r * 1.56);
+      ctx.strokeRect(-r * 0.78, -r * 0.78 + wobble, r * 1.56, r * 1.56);
+      ctx.fillStyle = "#d4a373";
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.4 + wobble, 5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // 山賊 / 嘍囉（草莽頭巾 + 單刀）
+      ctx.fillStyle = "#7f4f24";
+      ctx.strokeStyle = "#1c1917";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, wobble, r * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 紅頭巾結
+      ctx.strokeStyle = "#bc4749";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.7, -4 + wobble);
+      ctx.lineTo(r * 0.7, -4 + wobble);
+      ctx.stroke();
+    }
+  }
+
+  // 菁英與 BOSS 頭頂血條與名號
+  if (e.isBoss || e.isElite) {
+    const hpPct = Math.max(0, e.hp / e.maxHp);
+    const barW = e.isBoss ? 48 : 34;
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(-barW / 2, -r - 12, barW, 4);
+    ctx.fillStyle = e.isBoss ? "#d90429" : "#9b5de5";
+    ctx.fillRect(-barW / 2, -r - 12, barW * hpPct, 4);
+
+    ctx.fillStyle = "#1c1917";
+    ctx.font = "bold 11px 'Microsoft JhengHei', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(e.name, 0, -r - 16);
+  }
+  ctx.restore();
+}
+
 function renderBattle() {
   const p = gameState.player;
   const cx = canvas.width / 2;
   const cy = canvas.height / 2;
 
-  ctx.fillStyle = "#1b2418";
+  // 古風宣紙水墨底色（米黃宣紙 + 淡墨山嵐暈染）
+  ctx.fillStyle = "#e8dfc8";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 地面格線與迴廊邊界
-  const gridSize = 80;
+  // 水墨青石地磚淡紋
+  const gridSize = 96;
   const offsetX = ((-p.x % gridSize) + gridSize) % gridSize;
   const offsetY = ((-p.y % gridSize) + gridSize) % gridSize;
 
-  ctx.strokeStyle = "rgba(255,255,255,0.04)";
+  ctx.strokeStyle = "rgba(45, 40, 34, 0.08)";
   ctx.lineWidth = 1;
   for (let x = (cx % gridSize) + offsetX - gridSize; x < canvas.width + gridSize; x += gridSize) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
@@ -2489,29 +2909,30 @@ function renderBattle() {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
   }
 
+  // 水墨迴廊結界線
   const borderPos = getWrappedScreenPos(ARENA_HALF_W, ARENA_HALF_H);
-  ctx.strokeStyle = "rgba(230, 184, 92, 0.28)";
-  ctx.setLineDash([10, 8]);
+  ctx.strokeStyle = "rgba(120, 40, 30, 0.35)";
+  ctx.setLineDash([12, 8]);
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(borderPos.sx, 0); ctx.lineTo(borderPos.sx, canvas.height); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0, borderPos.sy); ctx.lineTo(canvas.width, borderPos.sy); ctx.stroke();
   ctx.setLineDash([]);
 
-  // 大招前搖聚氣視覺特效
+  // 大招前搖聚氣水墨陣紋
   if (p.ult.state === "windup") {
-    const r = 24 + (p.ult.timer / 0.45) * 48;
+    const r = 26 + (p.ult.timer / 0.45) * 52;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = "#ffd166";
+    ctx.strokeStyle = "#9e2a2b";
     ctx.lineWidth = 4;
     ctx.stroke();
   }
 
-  // 武當大招真氣護盾
+  // 武當大招真氣八卦護盾
   if (p.ult.shieldTimer > 0) {
     ctx.beginPath();
-    ctx.arc(cx, cy, 42, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(144, 224, 239, 0.85)";
+    ctx.arc(cx, cy, 44, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(29, 53, 87, 0.85)";
     ctx.lineWidth = 3;
     ctx.stroke();
   }
@@ -2521,9 +2942,9 @@ function renderBattle() {
     const auraR = 65 + p.skills.sectMain * 14;
     ctx.beginPath();
     ctx.arc(cx, cy, auraR, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 94, 0, 0.12)";
+    ctx.fillStyle = "rgba(193, 18, 31, 0.10)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(255, 183, 3, 0.55)";
+    ctx.strokeStyle = "rgba(193, 18, 31, 0.45)";
     ctx.lineWidth = 2;
     ctx.stroke();
   }
@@ -2536,20 +2957,25 @@ function renderBattle() {
       const ang = gameState.time * (2.6 + p.skills.sectSub * 0.3) + (i * Math.PI * 2 / swordCount);
       const sx = cx + Math.cos(ang) * orbitR;
       const sy = cy + Math.sin(ang) * orbitR;
-      ctx.fillStyle = "#48cae4";
-      ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(ang + Math.PI / 2);
+      ctx.fillStyle = "#1d3557";
+      ctx.beginPath();
+      ctx.moveTo(0, -11); ctx.lineTo(4, 6); ctx.lineTo(-4, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
   }
 
-  // 繪製掉落物
+  // 繪製掉落物（水墨真氣珠、碎銀、木箱）
   for (const d of gameState.drops) {
     const { sx, sy } = getWrappedScreenPos(d.x, d.y);
     if (d.type === "xp") {
-      ctx.fillStyle = "#4cc9f0";
-      ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+      drawInkStrokeCircle(sx, sy, 4.5, "#2b5876", "#1c1917", 1);
     } else if (d.type === "silver") {
-      ctx.fillStyle = "#ffd166";
-      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+      drawInkStrokeCircle(sx, sy, 6, "#e9c46a", "#5c4018", 1.2);
     } else if (d.type === "chest") {
       ctx.font = "18px sans-serif";
       ctx.textAlign = "center";
@@ -2561,16 +2987,15 @@ function renderBattle() {
   if (gameState.zhouEvent.npc) {
     const npc = gameState.zhouEvent.npc;
     const { sx, sy } = getWrappedScreenPos(npc.x, npc.y);
-    const bob = Math.sin(npc.pulse) * 5;
+    const bob = Math.sin(npc.pulse) * 4;
     ctx.beginPath();
-    ctx.arc(sx, sy, 22, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(199, 125, 255, 0.3)";
+    ctx.arc(sx, sy, 23, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(90, 24, 154, 0.16)";
     ctx.fill();
-    ctx.strokeStyle = "#e0aaff"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.font = "22px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("🤪", sx, sy + 8 + bob);
-    ctx.fillStyle = "#f3d5ff"; ctx.font = "bold 11px sans-serif";
-    ctx.fillText(`老頑童 (${Math.ceil(npc.lifeTimer)}s)`, sx, sy - 25);
+    ctx.strokeStyle = "#5a189a"; ctx.lineWidth = 2; ctx.stroke();
+    drawInkAlly(sx, sy + bob, { id: "zhoubotong", name: "周伯通" }, gameState.time);
+    ctx.fillStyle = "#3c096c"; ctx.font = "bold 11px 'Microsoft JhengHei', sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`奇遇 (${Math.ceil(npc.lifeTimer)}s)`, sx, sy - 26);
   }
 
   // 繪製特殊道具
@@ -2580,65 +3005,61 @@ function renderBattle() {
     ctx.beginPath();
     ctx.arc(sx, sy, 18, 0, Math.PI * 2);
     if (sp.type === "magnet") {
-      ctx.fillStyle = "rgba(76, 201, 240, 0.25)";
+      ctx.fillStyle = "rgba(29, 53, 87, 0.18)";
       ctx.fill();
       ctx.font = "20px sans-serif"; ctx.textAlign = "center";
       ctx.fillText("🧲", sx, sy + 7 + bob);
     } else if (sp.type === "heart") {
-      ctx.fillStyle = "rgba(255, 89, 94, 0.25)";
+      ctx.fillStyle = "rgba(193, 18, 31, 0.18)";
       ctx.fill();
       ctx.font = "20px sans-serif"; ctx.textAlign = "center";
       ctx.fillText("❤️", sx, sy + 7 + bob);
     } else if (sp.type === "trap") {
-      ctx.fillStyle = "rgba(155, 93, 229, 0.28)";
+      ctx.fillStyle = "rgba(90, 24, 154, 0.22)";
       ctx.fill();
-      ctx.strokeStyle = "#c77dff"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = "#5a189a"; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.font = "20px sans-serif"; ctx.textAlign = "center";
       ctx.fillText("☠️", sx, sy + 7 + bob);
     } else if (sp.type === "swarm_trap") {
-      ctx.fillStyle = "rgba(255, 159, 28, 0.28)";
+      ctx.fillStyle = "rgba(188, 108, 37, 0.22)";
       ctx.fill();
-      ctx.strokeStyle = "#ff9f1c"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = "#bc6c25"; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.font = "20px sans-serif"; ctx.textAlign = "center";
       ctx.fillText("🕸️", sx, sy + 7 + bob);
     } else if (sp.type === "blackwind_trap") {
-      ctx.fillStyle = "rgba(255, 42, 85, 0.32)";
+      ctx.fillStyle = "rgba(158, 42, 43, 0.25)";
       ctx.fill();
-      ctx.strokeStyle = "#ff4d6d"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = "#9e2a2b"; ctx.lineWidth = 2; ctx.stroke();
       ctx.font = "21px sans-serif"; ctx.textAlign = "center";
       ctx.fillText("🏴‍☠️", sx, sy + 7 + bob);
     }
   }
 
-  // 繪製範圍特效（含大招衝擊波）
+  // 繪製水墨範圍特效（含大招衝擊波）
   for (const ef of gameState.effects) {
     const { sx, sy } = getWrappedScreenPos(ef.x, ef.y);
     ctx.beginPath();
     ctx.arc(sx, sy, ef.r, 0, Math.PI * 2);
     if (ef.type === "explosion" || ef.type === "ult_mingjiao") {
-      ctx.fillStyle = "rgba(255, 94, 0, 0.38)";
+      ctx.fillStyle = "rgba(193, 18, 31, 0.26)";
     } else if (ef.type === "ult_gaibang") {
-      ctx.fillStyle = "rgba(255, 183, 3, 0.32)";
+      ctx.fillStyle = "rgba(217, 119, 6, 0.24)";
     } else {
-      ctx.fillStyle = "rgba(144, 224, 239, 0.28)";
+      ctx.fillStyle = "rgba(29, 53, 87, 0.20)";
     }
     ctx.fill();
+    ctx.strokeStyle = "rgba(28, 25, 23, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
   }
 
-  // 繪製敵人
+  // 繪製水墨敵人（小兵 / 菁英 / BOSS 個別立繪）
   for (const e of gameState.enemies) {
     const { sx, sy } = getWrappedScreenPos(e.x, e.y);
-    ctx.fillStyle = e.color;
-    ctx.beginPath(); ctx.arc(sx, sy, e.r, 0, Math.PI * 2); ctx.fill();
-    if (e.isBoss || e.isElite) {
-      ctx.strokeStyle = e.isBoss ? "#ffd700" : "#e0aaff";
-      ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(e.name, sx, sy - e.r - 5);
-    }
+    drawInkEnemy(sx, sy, e, gameState.time);
   }
 
-  // 繪製投射物
+  // 繪製水墨招式投射物
   for (const pr of gameState.projectiles) {
     const { sx, sy } = getWrappedScreenPos(pr.x, pr.y);
     if (pr.type === "yequan_small" || pr.type === "yequan_max") {
@@ -2646,52 +3067,63 @@ function renderBattle() {
       ctx.textAlign = "center";
       ctx.fillText(pr.icon, sx, sy + 8);
     } else if (pr.type === "dragon") {
-      ctx.fillStyle = "#ffb703";
-      ctx.beginPath(); ctx.arc(sx, sy, pr.r, 0, Math.PI * 2); ctx.fill();
+      drawInkStrokeCircle(sx, sy, pr.r * 0.78, "rgba(230, 145, 25, 0.75)", "#5c330a", 2.5);
+    } else if (pr.type === "kongming") {
+      drawInkStrokeCircle(sx, sy, pr.r * 0.75, "rgba(90, 24, 154, 0.35)", "#240046", 2.2);
     } else if (pr.type === "bomb") {
-      ctx.fillStyle = "#222";
-      ctx.beginPath(); ctx.arc(sx, sy, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ff4d4d";
-      ctx.beginPath(); ctx.arc(sx, sy - 10, 4, 0, Math.PI * 2); ctx.fill();
+      drawInkStrokeCircle(sx, sy, 10, "#1c1917", "#9e2a2b", 2);
+      drawInkStrokeCircle(sx, sy - 10, 4, "#d90429", null);
     } else {
-      ctx.fillStyle = pr.color || "#ff758f";
-      ctx.beginPath(); ctx.arc(sx, sy, pr.r * 0.6, 0, Math.PI * 2); ctx.fill();
+      // 水墨劍氣 / 刀芒
+      const ang = Math.atan2(pr.vy || 0, pr.vx || 1);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(ang);
+      ctx.fillStyle = pr.color || "#1d3557";
+      ctx.strokeStyle = "#1c1917";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pr.r, 0);
+      ctx.lineTo(-pr.r * 0.7, pr.r * 0.42);
+      ctx.lineTo(-pr.r * 0.35, 0);
+      ctx.lineTo(-pr.r * 0.7, -pr.r * 0.42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
-  // 繪製跟隨俠客隊友
+  // 繪製跟隨俠客隊友（每位俠客獨立水墨造型）
   saveData.activeAllies.forEach((allyId, idx) => {
     const ally = ALLIES_DATA.find(a => a.id === allyId);
-    const ox = cx - p.facing.x * (28 + idx * 22) + (idx === 0 ? -14 : 14);
-    const oy = cy - p.facing.y * (28 + idx * 22) + 12;
-    ctx.fillStyle = "#52b788";
-    ctx.beginPath(); ctx.arc(ox, oy, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#d8f3dc"; ctx.font = "10px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(ally.name, ox, oy - 13);
+    if (!ally) return;
+    const ox = cx - p.facing.x * (30 + idx * 24) + (idx === 0 ? -16 : 16);
+    const oy = cy - p.facing.y * (30 + idx * 24) + 12;
+    drawInkAlly(ox, oy, ally, gameState.time);
   });
 
-  // 繪製主角「小蝦米」
-  ctx.fillStyle = "#e6b85c";
-  ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = "#ffd97d"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
-  ctx.fillText("小蝦米", cx, cy - 18);
+  // 繪製主角「小蝦米」水墨俠客造型
+  drawInkHero(cx, cy, p.facing, saveData.selectedSect, gameState.time);
 
-  // 浮動文字（橘色爆擊無震動）
+  // 浮動文字（宣紙底色下加上深墨描邊確保清晰可讀）
   for (const ft of gameState.floatTexts) {
     const { sx, sy } = getWrappedScreenPos(ft.x, ft.y);
-    ctx.fillStyle = ft.color;
-    ctx.font = `bold ${ft.size}px sans-serif`;
+    ctx.font = `bold ${ft.size}px 'Microsoft JhengHei', sans-serif`;
     ctx.textAlign = "center";
+    ctx.strokeStyle = "rgba(20, 16, 12, 0.85)";
+    ctx.lineWidth = 3;
+    ctx.strokeText(ft.text, sx, sy);
+    ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, sx, sy);
   }
 
   // 手機虛擬搖桿指示圈
   if (joyActive) {
-    ctx.strokeStyle = "rgba(255,255,255,0.3)";
+    ctx.strokeStyle = "rgba(28, 25, 23, 0.35)";
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(joyOrigin.x, joyOrigin.y, 40, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "rgba(230,184,92,0.5)";
+    ctx.fillStyle = "rgba(158, 42, 43, 0.45)";
     ctx.beginPath(); ctx.arc(joyOrigin.x + joyVec.x * 30, joyOrigin.y + joyVec.y * 30, 16, 0, Math.PI * 2); ctx.fill();
   }
 }
