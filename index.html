@@ -563,11 +563,11 @@ const REALMS = [
 // 難度層級：簡單 -> 普通 -> 困難 -> 地獄 -> 深淵
 // 每升一階：怪物屬性翻3倍(3^idx)，經驗加倍(2^idx)，獎勵翻2倍(2^idx)，通關10分鐘解鎖下一階並+30背包格
 const DIFFICULTIES = [
-  { id: 0, name: "簡單", statMult: 1,  xpMult: 1,  rewardMult: 1 },
-  { id: 1, name: "普通", statMult: 3,  xpMult: 2,  rewardMult: 2 },
-  { id: 2, name: "困難", statMult: 9,  xpMult: 4,  rewardMult: 4 },
-  { id: 3, name: "地獄", statMult: 27, xpMult: 8,  rewardMult: 8 },
-  { id: 4, name: "深淵", statMult: 81, xpMult: 16, rewardMult: 16 }
+  { id: 0, name: "簡單", statMult: 1,   xpMult: 1,  rewardMult: 1 },
+  { id: 1, name: "普通", statMult: 10,  xpMult: 2,  rewardMult: 2 },
+  { id: 2, name: "困難", statMult: 30,  xpMult: 4,  rewardMult: 4 },
+  { id: 3, name: "地獄", statMult: 60,  xpMult: 8,  rewardMult: 8 },
+  { id: 4, name: "深淵", statMult: 100, xpMult: 16, rewardMult: 16 }
 ];
 
 const SECTS = [
@@ -1522,8 +1522,8 @@ function spawnElitePack(centerX, centerY) {
     gameState.enemies.push({
       x: ex, y: ey,
       name: eliteNames[i % eliteNames.length],
-      hp: 340 * mult, maxHp: 340 * mult,
-      spd: 92, dmg: 26 * mult, r: 22,
+      hp: 340 * 3 * mult, maxHp: 340 * 3 * mult,
+      spd: 92 * 1.5, dmg: 26 * 3 * mult, r: 22,
       color: "#9b5de5", isElite: true, isBoss: false
     });
   }
@@ -2062,9 +2062,9 @@ function updateBattle(dt) {
     const dist = Math.max(canvas.width, canvas.height) * 0.58;
     const mult = getEnemyScale("mob");
     const types = [
-      { name: "山賊", color: "#a86442", r: 14, hp: 24 * mult, spd: 68, dmg: 8 * mult },
-      { name: "黑衣殺手", color: "#4a4e69", r: 13, hp: 18 * mult, spd: 92, dmg: 10 * mult },
-      { name: "番邦力士", color: "#8c2f39", r: 18, hp: 48 * mult, spd: 52, dmg: 13 * mult }
+      { name: "山賊", color: "#a86442", r: 14, hp: 24 * 10 * mult, spd: 68 * 1.5, dmg: 8 * 3 * mult },
+      { name: "黑衣殺手", color: "#4a4e69", r: 13, hp: 18 * 10 * mult, spd: 92 * 1.5, dmg: 10 * 3 * mult },
+      { name: "番邦力士", color: "#8c2f39", r: 18, hp: 48 * 10 * mult, spd: 52 * 1.5, dmg: 13 * 3 * mult }
     ];
     const t = types[Math.floor(Math.random() * types.length)];
     gameState.enemies.push({
@@ -2086,7 +2086,7 @@ function updateBattle(dt) {
       x: wrapCoord(p.x + Math.cos(angle) * 420, ARENA_HALF_W),
       y: wrapCoord(p.y + Math.sin(angle) * 420, ARENA_HALF_H),
       name: bName,
-      hp: 1150 * mult, maxHp: 1150 * mult, spd: 76, dmg: 36 * mult, r: 30, color: "#d90429", isBoss: true, isElite: false
+      hp: 1150 * 3 * mult, maxHp: 1150 * 3 * mult, spd: 76 * 1.5, dmg: 36 * 4 * mult, r: 30, color: "#d90429", isBoss: true, isElite: false
     });
     addFloatText(p.x, p.y - 60, `⚠️ 強敵【${bName}】現身！`, "#ff4d4d", 18);
   }
@@ -2129,8 +2129,8 @@ function updateBattle(dt) {
             x: wrapCoord(p.x + Math.cos(ang) * dist, ARENA_HALF_W),
             y: wrapCoord(p.y + Math.sin(ang) * dist, ARENA_HALF_H),
             name: eliteNames[k % eliteNames.length],
-            hp: 340 * trapMult, maxHp: 340 * trapMult,
-            spd: 92, dmg: 26 * trapMult, r: 22,
+            hp: 340 * 3 * trapMult, maxHp: 340 * 3 * trapMult,
+            spd: 92 * 1.5, dmg: 26 * 3 * trapMult, r: 22,
             color: "#9b5de5", isElite: true, isBoss: false
           });
         }
@@ -2147,8 +2147,8 @@ function updateBattle(dt) {
             x: wrapCoord(p.x + Math.cos(ang) * dist, ARENA_HALF_W),
             y: wrapCoord(p.y + Math.sin(ang) * dist, ARENA_HALF_H),
             name: "嘍囉",
-            hp: 20 * mult, maxHp: 20 * mult,
-            spd: 86, dmg: 9 * mult, r: 13,
+            hp: 20 * 10 * mult, maxHp: 20 * 10 * mult,
+            spd: 86 * 1.5, dmg: 9 * 3 * mult, r: 13,
             color: "#c97b4b", isElite: false, isBoss: false
           });
         }
