@@ -385,13 +385,13 @@
     </div>
     <div class="res-bar">
       <div class="res-item">💰 <span id="uiSilver">0</span></div>
-      <div class="res-item">📦 <span id="uiChests">0</span></div>
+      <div class="res-item" id="uiChestSummary">📦 白0 綠0 藍0 紫0 金0</div>
     </div>
   </div>
 
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('sect')">⚔️ 門派出戰</button>
-    <button class="tab-btn" onclick="switchTab('cultivate')">💊 丹房破階</button>
+    <button class="tab-btn" onclick="switchTab('cultivate')">✨ 修行秘藏</button>
     <button class="tab-btn" onclick="switchTab('equip')">🛡️ 神兵行囊</button>
     <button class="tab-btn" onclick="switchTab('allies')">🤝 江湖俠客</button>
   </div>
@@ -413,49 +413,62 @@
       <div style="background:rgba(0,0,0,0.3); padding:8px; border-radius:8px; font-size:0.8rem; line-height:1.55;" id="totalStatsSummary"></div>
     </div>
 
-    <!-- 分頁2：丹房修煉與破階 -->
+    <!-- 分頁2：丹房大項（練功房 + 藏寶閣） -->
     <div id="tab-cultivate" class="panel">
-      <div class="stat-card">
-        <div class="stat-info">
-          <h4>💪 肉身強度 Lv.<span id="lvBody">1</span></h4>
-          <p>提升基礎【攻擊】與【防禦】</p>
-        </div>
-        <button onclick="upgradeStat('body')" id="btnUpBody">服小還丹 (50兩)</button>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button id="btnSubPractice" class="primary" style="flex:1; padding:7px;" onclick="switchDanSubTab('practice')">🥋 演武場</button>
+        <button id="btnSubTreasury" style="flex:1; padding:7px;" onclick="switchDanSubTab('treasury')">🏛️ 藏寶閣</button>
       </div>
 
-      <div class="stat-card">
-        <div class="stat-info">
-          <h4>🔥 丹田內力 Lv.<span id="lvSpirit">1</span></h4>
-          <p>提升基礎【內力】，大幅加快大招蓄氣與威力</p>
+      <div id="dan-sub-practice">
+        <div class="stat-card">
+          <div class="stat-info">
+            <h4>💪 肉身強度 Lv.<span id="lvBody">1</span></h4>
+            <p>提升基礎【攻擊】與【防禦】</p>
+          </div>
+          <button onclick="upgradeStat('body')" id="btnUpBody">服小還丹 (50兩)</button>
         </div>
-        <button onclick="upgradeStat('spirit')" id="btnUpSpirit">服大還丹 (50兩)</button>
+
+        <div class="stat-card">
+          <div class="stat-info">
+            <h4>🔥 丹田內力 Lv.<span id="lvSpirit">1</span></h4>
+            <p>提升基礎【內力】，大幅加快大招蓄氣與威力</p>
+          </div>
+          <button onclick="upgradeStat('spirit')" id="btnUpSpirit">服大還丹 (50兩)</button>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-info">
+            <h4>⚡ 筋脈身法 Lv.<span id="lvMeridian">1</span></h4>
+            <p>提升身法【跑速】與普攻【攻速】</p>
+          </div>
+          <button onclick="upgradeStat('meridian')" id="btnUpMeridian">服玉露丸 (50兩)</button>
+        </div>
+
+        <div class="breakthrough-box">
+          <div style="font-weight:bold; color:var(--gold-bright); margin-bottom:4px;" id="btTitle">境界突破：初入江湖 → 二流好手</div>
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;" id="btReq">需肉身、丹田、筋脈皆達 Lv.5 並服用【築基破階丹】</div>
+          <button class="primary" id="btnBreakthrough" onclick="doBreakthrough()">煉化破階丹突破 (300兩)</button>
+        </div>
       </div>
 
-      <div class="stat-card">
-        <div class="stat-info">
-          <h4>⚡ 筋脈身法 Lv.<span id="lvMeridian">1</span></h4>
-          <p>提升身法【跑速】與普攻【攻速】</p>
-        </div>
-        <button onclick="upgradeStat('meridian')" id="btnUpMeridian">服玉露丸 (50兩)</button>
-      </div>
-
-      <div class="breakthrough-box">
-        <div style="font-weight:bold; color:var(--gold-bright); margin-bottom:4px;" id="btTitle">境界突破：初入江湖 → 二流好手</div>
-        <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;" id="btReq">需肉身、丹田、筋脈皆達 Lv.5 並服用【築基破階丹】</div>
-        <button class="primary" id="btnBreakthrough" onclick="doBreakthrough()">煉化破階丹突破 (300兩)</button>
+      <div id="dan-sub-treasury" style="display:none;">
+        <div style="font-size:0.78rem; color:#ffad66; margin-bottom:8px;" id="treasuryProgressHint"></div>
+        <div id="treasuryList"></div>
       </div>
     </div>
 
     <!-- 分頁3：五部位裝備與開箱 -->
     <div id="tab-equip" class="panel">
       <div style="font-size:0.76rem; color:var(--text-muted); margin-bottom:6px;">
-        品階係數：凡品+0% ｜ 良品+10% ｜ 精品+20% ｜ 神兵+30% ｜ 傳說+40%（鞋子主跑速、飾品主內力）
+        品階係數：凡品6% ｜ 良品10% ｜ 精品16% ｜ 神兵26% ｜ 傳說42%（每階約1.6倍，+6約等同下一階+0）（鞋子主跑速、飾品主內力）
       </div>
       <div class="equip-slots" id="equipSlots"></div>
       <div class="bag-header" style="flex-wrap:wrap; gap:6px;">
         <span>行囊神兵 (<span id="bagCount">0</span>/<span id="bagCap">50</span>)</span>
         <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-          <button class="primary" onclick="openChest()" id="btnOpenChest">開啟寶箱 (0)</button>
+          <select id="openChestTierSelect" style="background:#241c14; color:var(--gold-bright); border:1px solid var(--panel-border); border-radius:6px; padding:5px 6px; font-size:0.78rem; font-weight:bold;" onchange="renderHub()"></select>
+          <button class="primary" onclick="openChest()" id="btnOpenChest">開1箱</button>
           <button class="primary" onclick="openChestMax()" id="btnOpenChestMax">一鍵開滿</button>
           <select id="salvageKeepSelect" style="background:#241c14; color:var(--gold-bright); border:1px solid var(--panel-border); border-radius:6px; padding:5px 6px; font-size:0.78rem; font-weight:bold;">
             <option value="1">保留良品(綠)及以上</option>
@@ -467,7 +480,7 @@
         </div>
       </div>
       <div style="font-size:0.74rem; color:#ffd166; margin-bottom:6px;">
-        🔨 裝備強化：消耗 5 件【同部位・同階級】裝備可強化 +1（每次強化使裝備基礎能力 +10%，已裝備與行囊皆可強化）
+        🔨 裝備強化：消耗 5 件【同部位・同階級】裝備可強化 +1（+0~+6必成；+6起有機率失敗，失敗不掉階且下次成功率 +5% 保底累積）
       </div>
       <div class="bag-grid" id="bagGrid"></div>
     </div>
@@ -502,7 +515,7 @@
     <div class="hud-stats" style="flex-wrap:wrap; gap:6px;">
       <span>❤️ <b id="hudHp">100/100</b></span>
       <span>⏱️ <b id="hudTime">00:00</b></span>
-      <span>💰 <b id="hudSilver">0</b> | 📦 <b id="hudChests">0</b></span>
+      <span>💰 <b id="hudSilver">0</b> | 📦 <b id="hudChests">白0/綠0/藍0/紫0/金0</b></span>
       <div style="display:flex; gap:4px; flex-wrap:wrap;">
         <button id="btnHudAutoUpgrade" onclick="toggleAutoUpgrade()">🤖 自動升：關</button>
         <button id="btnGameSpeed" onclick="cycleGameSpeed()">⏩ 戰速：1x</button>
@@ -554,7 +567,7 @@
 /* ==========================================================================
    一、存檔與核心數據結構（攻擊/防禦/內力 簡化體系 + 門派大招）
    ========================================================================== */
-const SAVE_KEY = "jinyong_survivor_save_v4";
+const SAVE_KEY = "jinyong_survivor_save_v5";
 
 const REALMS = [
   "初入江湖", "二流好手", "一流高手", "先天宗師", "五絕比肩", "武林神話", "破碎虛空"
@@ -652,10 +665,10 @@ const ALLIES_DATA = [
   {
     id: "zhoubotong", name: "周伯通", skill: "左右互搏・空明拳",
     desc: "出戰時「半吊子的左右互搏」大招二連發機率 +25%（疊加至50%），並釋放空明柔拳波",
-    unlockType: "zhou_quest", unlockReq: 100, cost: 0,
+    unlockType: "zhou_quest", unlockReq: 15, cost: 0,
     prWeapon: {
       name: "九陰真經殘卷・真左右互搏",
-      unlockType: "zhou_quest_after_unlock", unlockReq: 200, cost: 0,
+      unlockType: "zhou_quest_after_unlock", unlockReq: 30, cost: 0,
       desc: "專武覺醒：半吊子的左右互搏再+25%（達75%二連發），空明拳改為雙拳齊發且傷害翻倍"
     }
   }
@@ -696,13 +709,13 @@ const ITEM_ARCHETYPES = {
   ]
 };
 
-// 品階係數：白(0)、綠(0.1)、藍(0.2)、紫(0.3)、金(0.4)
+// 品階係數（每階約 1.6 倍成長，強化 +6 約 1.6 倍，使 +6 ≈ 下一階 +0）
 const RARITIES = [
-  { name: "凡品", coeff: 0.0, cls: "r-0" },
-  { name: "良品", coeff: 0.1, cls: "r-1" },
-  { name: "精品", coeff: 0.2, cls: "r-2" },
-  { name: "神兵", coeff: 0.3, cls: "r-3" },
-  { name: "傳說", coeff: 0.4, cls: "r-4" }
+  { name: "凡品", coeff: 0.06, cls: "r-0" },
+  { name: "良品", coeff: 0.10, cls: "r-1" },
+  { name: "精品", coeff: 0.16, cls: "r-2" },
+  { name: "神兵", coeff: 0.26, cls: "r-3" },
+  { name: "傳說", coeff: 0.42, cls: "r-4" }
 ];
 
 // 局內強化池：最多鎖定 5 格，每項最高 10 等，每級 +5%（滿級 +50%）
@@ -719,7 +732,8 @@ const PASSIVE_POOL = [
 
 let saveData = {
   silver: 150,
-  chests: 3,
+  chests: 0,
+  chestBoxes: [3, 0, 0, 0, 0], // 0:白箱, 1:綠箱, 2:藍箱, 3:紫箱, 4:金箱
   selectedSect: "mingjiao",
   selectedDiff: 0,
   unlockedDiff: 0,
@@ -768,14 +782,32 @@ document.addEventListener("fullscreenchange", () => {
   }
 });
 
+function normalizeSaveData() {
+  if (!Array.isArray(saveData.chestBoxes) || saveData.chestBoxes.length !== 5) {
+    saveData.chestBoxes = [3, 0, 0, 0, 0];
+  }
+  saveData.chestBoxes = saveData.chestBoxes.map(n => Math.max(0, Math.floor(Number(n) || 0)));
+  if ((saveData.chests || 0) > 0) {
+    saveData.chestBoxes[0] += Math.floor(saveData.chests);
+    saveData.chests = 0;
+  }
+}
+
+function getTotalChestCount() {
+  normalizeSaveData();
+  return saveData.chestBoxes.reduce((a, b) => a + b, 0);
+}
+
 function loadGame() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    let raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) raw = localStorage.getItem("jinyong_survivor_save_v4");
     if (raw) {
       const parsed = JSON.parse(raw);
-      saveData = Object.assign(saveData, parsed);
+      saveData = Object.assign({}, saveData, parsed);
     }
   } catch (e) { console.error(e); }
+  normalizeSaveData();
 }
 
 function saveGame() {
@@ -841,8 +873,14 @@ function renderHub() {
 
   const realmName = REALMS[Math.min(saveData.realm, REALMS.length - 1)];
   document.getElementById("uiRealm").innerText = `境界：${realmName} (第${saveData.realm + 1}重)`;
+  normalizeSaveData();
   document.getElementById("uiSilver").innerText = saveData.silver;
-  document.getElementById("uiChests").innerText = saveData.chests;
+  const cb = saveData.chestBoxes;
+  const uiChestEl = document.getElementById("uiChestSummary");
+  if (uiChestEl) {
+    uiChestEl.innerText = `📦 白${cb[0]} 綠${cb[1]} 藍${cb[2]} 紫${cb[3]} 金${cb[4]}`;
+  }
+  renderTreasury();
 
   const diffGrid = document.getElementById("diffGrid");
   if (diffGrid) {
@@ -933,11 +971,14 @@ function renderHub() {
     if (item) {
       const enh = item.enhance || 0;
       const canEnhEq = canEnhanceTargetItem(item, null);
+      const rateEq = getEnhanceSuccessRate(item);
+      const bonusTagEq = (item.failBonus || 0) > 0 ? `🔥` : "";
+      const enhLabelEq = rateEq < 100 ? `強化+${enh + 1} (${rateEq}%${bonusTagEq})` : `強化+1`;
       div.innerHTML = `
         <div class="slot-title">${SLOT_NAMES[slot]}</div>
         <b>${item.name}${enh > 0 ? ` +${enh}` : ""}</b>
         <div style="font-size:0.66rem;">${item.summary}</div>
-        ${canEnhEq ? `<button style="margin-top:3px; padding:1px 4px; font-size:0.64rem;" onclick="enhanceEquipped('${slot}')">強化+1</button>` : ""}
+        ${canEnhEq ? `<button style="margin-top:3px; padding:1px 4px; font-size:0.64rem;" onclick="enhanceEquipped('${slot}')">${enhLabelEq}</button>` : ""}
       `;
     } else {
       div.innerHTML = `<div class="slot-title">${SLOT_NAMES[slot]}</div><span style="color:#555;">空缺</span>`;
@@ -949,13 +990,34 @@ function renderHub() {
   document.getElementById("bagCount").innerText = saveData.bag.length;
   const bagCapEl = document.getElementById("bagCap");
   if (bagCapEl) bagCapEl.innerText = bagCap;
+  const tierNames = ["白箱", "綠箱", "藍箱", "紫箱", "金箱"];
+  const selTier = document.getElementById("openChestTierSelect");
+  let chosenTier = 0;
+  if (selTier) {
+    const prevVal = parseInt(selTier.value || "0", 10);
+    selTier.innerHTML = "";
+    for (let t = 0; t < 5; t++) {
+      const opt = document.createElement("option");
+      opt.value = String(t);
+      opt.innerText = `${tierNames[t]} (${cb[t]})`;
+      selTier.appendChild(opt);
+    }
+    if (cb[prevVal] > 0) chosenTier = prevVal;
+    else {
+      const firstAvail = cb.findIndex(cnt => cnt > 0);
+      chosenTier = firstAvail >= 0 ? firstAvail : prevVal;
+    }
+    selTier.value = String(chosenTier);
+  }
+  const tierCnt = cb[chosenTier] || 0;
   const btnChest = document.getElementById("btnOpenChest");
-  btnChest.innerText = `開啟寶箱 (${saveData.chests})`;
-  btnChest.disabled = saveData.chests <= 0 || saveData.bag.length >= bagCap;
+  btnChest.innerText = `開${tierNames[chosenTier]} (${tierCnt})`;
+  btnChest.disabled = tierCnt <= 0 || saveData.bag.length >= bagCap;
 
   const btnChestMax = document.getElementById("btnOpenChestMax");
   if (btnChestMax) {
-    btnChestMax.disabled = saveData.chests <= 0 || saveData.bag.length >= bagCap;
+    btnChestMax.innerText = `一鍵開${tierNames[chosenTier]}`;
+    btnChestMax.disabled = tierCnt <= 0 || saveData.bag.length >= bagCap;
   }
 
   const bagGrid = document.getElementById("bagGrid");
@@ -965,17 +1027,20 @@ function renderHub() {
     const enh = item.enhance || 0;
     const locked = !!item.locked;
     const canEnhBag = canEnhanceTargetItem(item, idx);
+    const rateBag = getEnhanceSuccessRate(item);
+    const bonusTagBag = (item.failBonus || 0) > 0 ? `🔥` : "";
+    const enhLabelBag = rateBag < 100 ? `強化+${enh + 1} (${rateBag}%${bonusTagBag})` : `強化+1`;
     const div = document.createElement("div");
     div.className = `item-card ${r.cls}`;
     div.innerHTML = `
       <div>
         <div><b>${locked ? "🔒 " : ""}[${r.name}] ${item.name}${enh > 0 ? ` +${enh}` : ""}</b></div>
-        <div style="font-size:0.68rem; color:#ccc;">${SLOT_NAMES[item.slot]}・${item.summary}</div>
+        <div style="font-size:0.68rem; color:#ccc;">${SLOT_NAMES[item.slot]}・${item.summary}${(item.failBonus || 0) > 0 ? ` <span style="color:#ff9f1c;">(祝福+${item.failBonus}%)</span>` : ""}</div>
       </div>
       <div style="display:flex; flex-direction:column; gap:3px;">
         <button style="padding:2px 6px; font-size:0.72rem;" onclick="toggleLockBagItem(${idx})">${locked ? "🔓 解鎖" : "🔒 鎖定"}</button>
         <button style="padding:2px 6px; font-size:0.72rem;" onclick="equipItem(${idx})">裝備</button>
-        ${canEnhBag ? `<button style="padding:2px 6px; font-size:0.72rem;" onclick="enhanceBagItem(${idx})">強化+1</button>` : ""}
+        ${canEnhBag ? `<button style="padding:2px 6px; font-size:0.72rem;" onclick="enhanceBagItem(${idx})">${enhLabelBag}</button>` : ""}
         ${locked ? "" : `<button style="padding:2px 6px; font-size:0.72rem;" onclick="sellItem(${idx})">熔煉</button>`}
       </div>
     `;
@@ -999,7 +1064,7 @@ function renderHub() {
       if (a.unlockType === "zhou_quest") {
         const cur = Math.min(saveData.zhouQuestTotal, a.unlockReq);
         const ready = saveData.zhouQuestTotal >= a.unlockReq;
-        btnHtml = `<button style="width:100%; margin-top:6px;" class="${ready ? "primary" : ""}" onclick="unlockAlly('${a.id}', 0)" ${ready ? "" : "disabled"}>${ready ? "🎉 完成100次任務・點擊結交" : `完成周伯通任務解鎖 (${cur}/${a.unlockReq})`}</button>`;
+        btnHtml = `<button style="width:100%; margin-top:6px;" class="${ready ? "primary" : ""}" onclick="unlockAlly('${a.id}', 0)" ${ready ? "" : "disabled"}>${ready ? "🎉 完成15次任務・點擊結交" : `完成周伯通任務解鎖 (${cur}/${a.unlockReq})`}</button>`;
       } else {
         btnHtml = `<button style="width:100%; margin-top:6px;" onclick="unlockAlly('${a.id}', ${a.cost})" ${saveData.silver < a.cost ? "disabled" : ""}>結交 (${a.cost}兩)</button>`;
       }
@@ -1069,7 +1134,7 @@ function recalcItemStats(item) {
   const enh = item.enhance || 0;
   const enhMult = 1 + enh * 0.10; // 每強化 +1，基礎能力 +10%
   const coeff = RARITIES[item.rarity].coeff;
-  const baseHpBonus = Math.round((14 + item.rarity * 16) * (1 + saveData.realm * 0.2));
+  const baseHpBonus = Math.round(14 * Math.pow(1.6, item.rarity) * (1 + saveData.realm * 0.2));
 
   item.hp = 0; item.cAtk = 0; item.cDef = 0; item.cMp = 0; item.cSpd = 0;
 
@@ -1092,21 +1157,96 @@ function recalcItemStats(item) {
   }
 }
 
-function createRandomEquipment() {
+// 五階寶箱機率表：
+// 0 白箱：90%白 10%綠
+// 1 綠箱：50%白 40%綠 10%藍
+// 2 藍箱：50%綠 40%藍 10%紫
+// 3 紫箱：50%藍 40%紫 10%金
+// 4 金箱：80%紫 20%金
+const CHEST_TIERS = [
+  { id: 0, name: "白箱", price: 120, reqDiff: 0, probs: [[0, 0.90], [1, 1.00]], desc: "90%凡品白裝・10%良品綠裝" },
+  { id: 1, name: "綠箱", price: 320, reqDiff: 1, probs: [[0, 0.50], [1, 0.90], [2, 1.00]], desc: "50%凡品白裝・40%良品綠裝・10%精品藍裝" },
+  { id: 2, name: "藍箱", price: 800, reqDiff: 2, probs: [[1, 0.50], [2, 0.90], [3, 1.00]], desc: "50%良品綠裝・40%精品藍裝・10%神兵紫裝" },
+  { id: 3, name: "紫箱", price: 1800, reqDiff: 3, probs: [[2, 0.50], [3, 0.90], [4, 1.00]], desc: "50%精品藍裝・40%神兵紫裝・10%傳說金裝" },
+  { id: 4, name: "金箱", price: 3800, reqDiff: 4, probs: [[3, 0.80], [4, 1.00]], desc: "80%神兵紫裝・20%傳說金裝" }
+];
+
+function switchDanSubTab(sub) {
+  const pEl = document.getElementById("dan-sub-practice");
+  const tEl = document.getElementById("dan-sub-treasury");
+  const bP = document.getElementById("btnSubPractice");
+  const bT = document.getElementById("btnSubTreasury");
+  if (!pEl || !tEl) return;
+  const isPractice = sub === "practice";
+  pEl.style.display = isPractice ? "block" : "none";
+  tEl.style.display = isPractice ? "none" : "block";
+  if (bP) bP.className = isPractice ? "primary" : "";
+  if (bT) bT.className = !isPractice ? "primary" : "";
+  if (!isPractice) renderTreasury();
+}
+
+function getMaxUnlockedChestTier() {
+  return Math.min(4, Math.max(saveData.unlockedDiff || 0, saveData.selectedDiff || 0));
+}
+
+function renderTreasury() {
+  const listEl = document.getElementById("treasuryList");
+  const hintEl = document.getElementById("treasuryProgressHint");
+  if (!listEl) return;
+  const maxTier = getMaxUnlockedChestTier();
+  const maxDiffName = (DIFFICULTIES[maxTier] || DIFFICULTIES[0]).name;
+  if (hintEl) {
+    hintEl.innerText = `當前江湖進度最高解鎖至【${maxDiffName}】，藏寶閣開放購置至【${CHEST_TIERS[maxTier].name}】`;
+  }
+  listEl.innerHTML = "";
+  CHEST_TIERS.forEach(ct => {
+    const unlocked = ct.id <= maxTier;
+    const reqName = (DIFFICULTIES[ct.reqDiff] || DIFFICULTIES[0]).name;
+    const row = document.createElement("div");
+    row.className = `stat-card r-${ct.id}`;
+    row.innerHTML = `
+      <div class="stat-info">
+        <h4>📦 ${ct.name} <span style="font-size:0.75rem; color:#ccc;">(庫存: ${saveData.chestBoxes[ct.id] || 0})</span></h4>
+        <p>${ct.desc}</p>
+        <p style="font-size:0.72rem; color:${unlocked ? "#7ee081" : "#ff8fa3"}; margin-top:2px;">
+          ${unlocked ? "✓ 已達進度門檻，可購置" : `🔒 需解鎖【${reqName}】難度進度`}
+        </p>
+      </div>
+      <button class="${unlocked && saveData.silver >= ct.price ? "primary" : ""}" ${unlocked && saveData.silver >= ct.price ? "" : "disabled"} onclick="buyTreasuryChest(${ct.id})">
+        購置 (${ct.price}兩)
+      </button>
+    `;
+    listEl.appendChild(row);
+  });
+}
+
+function buyTreasuryChest(tierId) {
+  normalizeSaveData();
+  const ct = CHEST_TIERS[tierId];
+  if (!ct || tierId > getMaxUnlockedChestTier()) return;
+  if (saveData.silver < ct.price) return;
+  saveData.silver -= ct.price;
+  saveData.chestBoxes[tierId] = (saveData.chestBoxes[tierId] || 0) + 1;
+  saveGame();
+  renderHub();
+}
+
+function formatChestCounts(arr) {
+  const a = arr || [0, 0, 0, 0, 0];
+  return `白${a[0] || 0} / 綠${a[1] || 0} / 藍${a[2] || 0} / 紫${a[3] || 0} / 金${a[4] || 0}`;
+}
+
+function createEquipmentFromChestTier(tierId) {
   const slots = Object.keys(SLOT_NAMES);
   const slot = slots[Math.floor(Math.random() * slots.length)];
-
+  const ct = CHEST_TIERS[tierId] || CHEST_TIERS[0];
   const roll = Math.random();
-  let rarity = 0;
-  if (roll >= 0.985) rarity = 4;
-  else if (roll >= 0.93) rarity = 3;
-  else if (roll >= 0.80) rarity = 2;
-  else if (roll >= 0.52) rarity = 1;
-  else rarity = 0;
-
+  let rarity = ct.probs[ct.probs.length - 1][0];
+  for (const [r, threshold] of ct.probs) {
+    if (roll < threshold) { rarity = r; break; }
+  }
   const pool = ITEM_ARCHETYPES[slot];
   const arch = pool[Math.floor(Math.random() * pool.length)];
-
   const item = {
     slot, rarity, name: arch.name, focus: arch.focus, enhance: 0,
     hp: 0, cAtk: 0, cDef: 0, cMp: 0, cSpd: 0, summary: ""
@@ -1115,21 +1255,34 @@ function createRandomEquipment() {
   return item;
 }
 
+function getSelectedOpenTier() {
+  normalizeSaveData();
+  const sel = document.getElementById("openChestTierSelect");
+  let tier = sel ? parseInt(sel.value || "0", 10) : 0;
+  if ((saveData.chestBoxes[tier] || 0) <= 0) {
+    const idx = saveData.chestBoxes.findIndex(c => c > 0);
+    if (idx >= 0) tier = idx;
+  }
+  return tier;
+}
+
 function openChest() {
   const cap = getBagCapacity();
-  if (saveData.chests <= 0 || saveData.bag.length >= cap) return;
-  saveData.chests--;
-  saveData.bag.push(createRandomEquipment());
+  const tier = getSelectedOpenTier();
+  if ((saveData.chestBoxes[tier] || 0) <= 0 || saveData.bag.length >= cap) return;
+  saveData.chestBoxes[tier]--;
+  saveData.bag.push(createEquipmentFromChestTier(tier));
   saveGame();
   renderHub();
 }
 
 function openChestMax() {
   const cap = getBagCapacity();
+  const tier = getSelectedOpenTier();
   let opened = 0;
-  while (saveData.chests > 0 && saveData.bag.length < cap) {
-    saveData.chests--;
-    saveData.bag.push(createRandomEquipment());
+  while ((saveData.chestBoxes[tier] || 0) > 0 && saveData.bag.length < cap) {
+    saveData.chestBoxes[tier]--;
+    saveData.bag.push(createEquipmentFromChestTier(tier));
     opened++;
   }
   if (opened > 0) {
@@ -1160,6 +1313,19 @@ function findMatchingMaterials(targetItem, skipBagIdx) {
   return indices;
 }
 
+function getEnhanceSuccessRate(item) {
+  const enh = item ? (item.enhance || 0) : 0;
+  if (enh < 6) return 100;
+  let baseRate = 95;
+  if (enh === 6) baseRate = 95;       // +6 -> +7: 95%
+  else if (enh === 7) baseRate = 90;  // +7 -> +8: 90%
+  else if (enh === 8) baseRate = 80;  // +8 -> +9: 80%
+  else if (enh === 9) baseRate = 70;  // +9 -> +10: 70%
+  else baseRate = Math.max(20, 70 - (enh - 9) * 10); // +10以上每級降10%，最低20%起跳
+  const bonus = item.failBonus || 0;
+  return Math.min(100, baseRate + bonus);
+}
+
 function canEnhanceTargetItem(targetItem, skipBagIdx) {
   if (!targetItem) return false;
   return findMatchingMaterials(targetItem, skipBagIdx).length >= 5;
@@ -1170,10 +1336,24 @@ function enhanceEquipped(slot) {
   const mats = findMatchingMaterials(item, null);
   if (!item || mats.length < 5) return;
   mats.sort((a, b) => b - a).forEach(idx => saveData.bag.splice(idx, 1));
-  item.enhance = (item.enhance || 0) + 1;
-  recalcItemStats(item);
-  saveGame();
-  renderHub();
+  const rate = getEnhanceSuccessRate(item);
+  const roll = Math.random() * 100;
+  if (roll < rate) {
+    item.enhance = (item.enhance || 0) + 1;
+    item.failBonus = 0;
+    recalcItemStats(item);
+    saveGame();
+    renderHub();
+    if (rate < 100) {
+      alert(`✨ 鍛造成功！【${item.name}】強化至 +${item.enhance}！`);
+    }
+  } else {
+    item.failBonus = (item.failBonus || 0) + 5;
+    const nextRate = getEnhanceSuccessRate(item);
+    saveGame();
+    renderHub();
+    alert(`💥 鍛造失手！【${item.name} +${item.enhance || 0}】維持原階級，累積祝福值，下次強化成功率提升至 ${nextRate}%！`);
+  }
 }
 
 function enhanceBagItem(bagIdx) {
@@ -1182,11 +1362,26 @@ function enhanceBagItem(bagIdx) {
   if (!item || mats.length < 5) return;
   const toRemove = [...mats, bagIdx].sort((a, b) => b - a);
   toRemove.forEach(idx => saveData.bag.splice(idx, 1));
-  item.enhance = (item.enhance || 0) + 1;
-  recalcItemStats(item);
-  const newIdx = saveData.bag.push(item) - 1;
-  saveGame();
-  renderHub();
+  const rate = getEnhanceSuccessRate(item);
+  const roll = Math.random() * 100;
+  if (roll < rate) {
+    item.enhance = (item.enhance || 0) + 1;
+    item.failBonus = 0;
+    recalcItemStats(item);
+    saveData.bag.push(item);
+    saveGame();
+    renderHub();
+    if (rate < 100) {
+      alert(`✨ 鍛造成功！【${item.name}】強化至 +${item.enhance}！`);
+    }
+  } else {
+    item.failBonus = (item.failBonus || 0) + 5;
+    const nextRate = getEnhanceSuccessRate(item);
+    saveData.bag.push(item);
+    saveGame();
+    renderHub();
+    alert(`💥 鍛造失手！【${item.name} +${item.enhance || 0}】維持原階級，累積祝福值，下次強化成功率提升至 ${nextRate}%！`);
+  }
 }
 
 function equipItem(idx) {
@@ -1383,6 +1578,7 @@ function startBattle() {
     time: 0,
     difficulty: curDiff,
     diffClearNotified: false,
+    frenzyStage: 0,
     lastTime: performance.now(),
     player: {
       x: 0, y: 0,
@@ -1392,6 +1588,7 @@ function startBattle() {
       lv: 1, xp: 0, nextXp: 10,
       silverEarned: 0,
       chestsEarned: 0,
+      chestBoxesEarned: [0, 0, 0, 0, 0],
       kills: 0,
       skills: {
         yequan: 1,
@@ -1502,13 +1699,28 @@ function spawnSpecialItem(type, forceX = null, forceY = null) {
   gameState.specialItems.push({ type, x, y, pulse: 0 });
 }
 
+function getFrenzyInfo() {
+  const t = (gameState && typeof gameState.time === "number") ? gameState.time : 0;
+  if (t < 540) {
+    // 前 9 分鐘：怪物 1x，掉寶箱機率降為原本的 30%（減 70%）
+    return { active: false, stage: 0, enemyMult: 1, chestRateMult: 0.30 };
+  }
+  // 9 分鐘起暴走：9分=第1波(2x, 60%), 12分=第2波(4x, 100%), 15分=第3波(8x, 100%)...
+  const stage = 1 + Math.floor((t - 540) / 180);
+  const enemyMult = Math.pow(2, stage);
+  const chestRateMult = Math.min(1.0, 0.30 * Math.pow(2, stage));
+  return { active: true, stage, enemyMult, chestRateMult };
+}
+
 function getEnemyScale(tier) {
   const pLv = gameState.player.lv;
   const realmScale = 1 + saveData.realm * 0.35;
   const diffStatMult = (gameState && gameState.difficulty) ? gameState.difficulty.statMult : 1;
-  if (tier === "mob") return realmScale * diffStatMult * (1 + pLv * 0.5 * 0.14);
-  if (tier === "elite") return realmScale * diffStatMult * (1 + pLv * 0.8 * 0.20);
-  return realmScale * diffStatMult * (1 + pLv * 1.3 * 0.24);
+  const frenzyMult = getFrenzyInfo().enemyMult;
+  const totalMult = realmScale * diffStatMult * frenzyMult;
+  if (tier === "mob") return totalMult * (1 + pLv * 0.5 * 0.14);
+  if (tier === "elite") return totalMult * (1 + pLv * 0.8 * 0.20);
+  return totalMult * (1 + pLv * 1.3 * 0.24);
 }
 
 function spawnElitePack(centerX, centerY) {
@@ -1836,8 +2048,11 @@ function endBattle(retreat = false) {
   battleRunning = false;
   cancelAnimationFrame(animFrameId);
   const p = gameState.player;
+  normalizeSaveData();
   saveData.silver += p.silverEarned;
-  saveData.chests += p.chestsEarned;
+  for (let t = 0; t < 5; t++) {
+    saveData.chestBoxes[t] = (saveData.chestBoxes[t] || 0) + (p.chestBoxesEarned[t] || 0);
+  }
   saveGame();
 
   document.getElementById("resTitle").innerText = retreat ? "平安撤回南賢居" : "力戰不敵・重傷退場";
@@ -1850,7 +2065,7 @@ function endBattle(retreat = false) {
     存活時間：<b>${Math.floor(gameState.time)} 秒</b>（局內 Lv.${p.lv}）<br>
     擊敗敵人：<b>${p.kills} 名</b><br>
     獲得銀兩：<b>💰 ${p.silverEarned} 兩</b><br>
-    獲得寶箱：<b>📦 ${p.chestsEarned} 個</b>${clearedNote}
+    獲得寶箱：<b>📦 ${formatChestCounts(p.chestBoxesEarned)}</b>${clearedNote}
   `;
   document.getElementById("resultModal").style.display = "flex";
 }
@@ -1967,6 +2182,16 @@ function updateBattle(dt) {
   const p = gameState.player;
   const st = getLiveCombatStats();
   checkDifficultyClear(p);
+  const frenzy = getFrenzyInfo();
+  if (frenzy.stage > (gameState.frenzyStage || 0)) {
+    gameState.frenzyStage = frenzy.stage;
+    const chestPct = Math.round(frenzy.chestRateMult * 100);
+    if (frenzy.stage === 1) {
+      addFloatText(p.x, p.y - 68, `🚨 9分鐘到！怪物開始暴走（強度×${frenzy.enemyMult}・掉箱率${chestPct}%）！`, "#ff4d6d", 18);
+    } else {
+      addFloatText(p.x, p.y - 68, `🔥 暴走第${frenzy.stage}階段！怪物強度×${frenzy.enemyMult}（掉箱率${chestPct}%）！`, "#ff9f1c", 18);
+    }
+  }
 
   // 更新「半吊子的左右互搏」倒數與 0.2 秒二連發排程
   if (p.huboTimer > 0) {
@@ -2479,8 +2704,11 @@ function updateBattle(dt) {
           val: Math.round((e.isBoss ? 60 : (e.isElite ? 22 : 5 + saveData.realm * 3)) * wangBonus * rwdMult)
         });
       }
-      if (e.isBoss || (e.isElite && Math.random() < 0.25) || Math.random() < 0.025 || Math.random() < 0.001) {
-        gameState.drops.push({ type: "chest", x: wrapCoord(e.x - 8, ARENA_HALF_W), y: e.y, val: rwdMult });
+      const baseChestRoll = e.isBoss ? 1.0 : (e.isElite ? 0.25 : 0.026);
+      const effectiveChestProb = Math.min(1.0, baseChestRoll * frenzy.chestRateMult);
+      if (Math.random() < effectiveChestProb) {
+        const boxTier = (gameState && gameState.difficulty) ? gameState.difficulty.id : 0;
+        gameState.drops.push({ type: "chest", tier: boxTier, x: wrapCoord(e.x - 8, ARENA_HALF_W), y: e.y, val: rwdMult });
       }
       gameState.enemies.splice(i, 1);
       continue;
@@ -2531,8 +2759,11 @@ function updateBattle(dt) {
         addFloatText(p.x, p.y - 25, `+${d.val}兩`, "#ffd97d", 13);
       } else if (d.type === "chest") {
         const cGain = d.val || 1;
+        const tIdx = Math.min(4, Math.max(0, d.tier || 0));
         p.chestsEarned += cGain;
-        addFloatText(p.x, p.y - 35, `📦 獲得江湖寶箱 +${cGain}！`, "#ff9f1c", 16);
+        p.chestBoxesEarned[tIdx] = (p.chestBoxesEarned[tIdx] || 0) + cGain;
+        const boxName = CHEST_TIERS[tIdx].name;
+        addFloatText(p.x, p.y - 35, `📦 獲得${boxName} +${cGain}！`, "#ff9f1c", 16);
       }
       gameState.drops.splice(i, 1);
     }
@@ -2567,7 +2798,7 @@ function updateBattle(dt) {
   const secs = String(Math.floor(gameState.time % 60)).padStart(2, "0");
   document.getElementById("hudTime").innerText = `${mins}:${secs}`;
   document.getElementById("hudSilver").innerText = p.silverEarned;
-  document.getElementById("hudChests").innerText = p.chestsEarned;
+  document.getElementById("hudChests").innerText = formatChestCounts(p.chestBoxesEarned);
 }
 
 /* ==========================================================================
@@ -2891,22 +3122,77 @@ function renderBattle() {
   const cx = canvas.width / 2;
   const cy = canvas.height / 2;
 
-  // 古風宣紙水墨底色（米黃宣紙 + 淡墨山嵐暈染）
+  // 古風宣紙水墨底色（米黃宣紙 + 極淡遠山墨暈）
   ctx.fillStyle = "#e8dfc8";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.save();
+  ctx.fillStyle = "rgba(92, 85, 75, 0.05)";
+  ctx.beginPath();
+  ctx.ellipse(cx - p.x * 0.12, cy - p.y * 0.12 + 120, 420, 130, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(cx - p.x * 0.12 + 340, cy - p.y * 0.12 - 90, 320, 110, 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 
   // 水墨青石地磚淡紋
   const gridSize = 96;
   const offsetX = ((-p.x % gridSize) + gridSize) % gridSize;
   const offsetY = ((-p.y % gridSize) + gridSize) % gridSize;
 
-  ctx.strokeStyle = "rgba(45, 40, 34, 0.08)";
+  ctx.strokeStyle = "rgba(45, 40, 34, 0.07)";
   ctx.lineWidth = 1;
   for (let x = (cx % gridSize) + offsetX - gridSize; x < canvas.width + gridSize; x += gridSize) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
   }
   for (let y = (cy % gridSize) + offsetY - gridSize; y < canvas.height + gridSize; y += gridSize) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+
+  // 低對比水墨地標（幫助辨識位置，不擋路、不搶怪物與陷阱焦點）
+  const originPos = getWrappedScreenPos(0, 0);
+  ctx.save();
+  ctx.translate(originPos.sx, originPos.sy);
+  ctx.strokeStyle = "rgba(70, 58, 44, 0.18)";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 95, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "rgba(70, 58, 44, 0.14)";
+  ctx.font = "bold 13px 'Microsoft JhengHei', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("中州古道・原點", 0, -72);
+  ctx.restore();
+
+  const landmarks = [
+    { x: -450, y: -450, label: "北冥寒石", kind: "rock" },
+    { x: 450,  y: -450, label: "東籬竹影", kind: "bamboo" },
+    { x: -450, y: 450,  label: "西嶺殘碑", kind: "stele" },
+    { x: 450,  y: 450,  label: "南屏枯松", kind: "pine" }
+  ];
+  for (const lm of landmarks) {
+    const lp = getWrappedScreenPos(lm.x, lm.y);
+    if (lp.sx < -140 || lp.sx > canvas.width + 140 || lp.sy < -140 || lp.sy > canvas.height + 140) continue;
+    ctx.save();
+    ctx.translate(lp.sx, lp.sy);
+    ctx.fillStyle = "rgba(65, 58, 48, 0.16)";
+    ctx.strokeStyle = "rgba(65, 58, 48, 0.18)";
+    ctx.lineWidth = 1.5;
+    if (lm.kind === "rock") {
+      ctx.beginPath(); ctx.ellipse(0, 0, 34, 18, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (lm.kind === "bamboo") {
+      ctx.beginPath(); ctx.moveTo(-12, 22); ctx.lineTo(-10, -24); ctx.moveTo(10, 24); ctx.lineTo(12, -20); ctx.stroke();
+    } else if (lm.kind === "stele") {
+      ctx.fillRect(-10, -22, 20, 30); ctx.strokeRect(-10, -22, 20, 30);
+    } else {
+      ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(0, -16); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, -20, 26, 9, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(65, 58, 48, 0.22)";
+    ctx.font = "bold 11px 'Microsoft JhengHei', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(lm.label, 0, 34);
+    ctx.restore();
   }
 
   // 水墨迴廊結界線
