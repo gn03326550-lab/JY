@@ -555,9 +555,10 @@
     <h3 style="color:var(--gold-bright); margin-top:0;">💾 本地存檔備份碼</h3>
     <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">遊戲會自動儲存在瀏覽器。複製下方代碼可備份，或貼上代碼覆蓋讀檔：</p>
     <textarea id="saveCodeArea" class="save-code"></textarea>
-    <div style="display:flex; gap:8px; justify-content:center;">
+    <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
       <button onclick="copySaveCode()">複製存檔碼</button>
       <button class="primary" onclick="importSaveCode()">匯入覆蓋</button>
+      <button style="border-color:#c93b2b; color:#ff8fa3;" onclick="resetAllSaveData()">🗑️ 重置存檔</button>
       <button onclick="document.getElementById('saveModal').style.display='none'">關閉</button>
     </div>
   </div>
@@ -569,9 +570,38 @@
    ========================================================================== */
 const SAVE_KEY = "jinyong_survivor_save_v5";
 
-const REALMS = [
-  "初入江湖", "二流好手", "一流高手", "先天宗師", "五絕比肩", "武林神話", "破碎虛空"
+const MAJOR_REALMS = [
+  "凡體", "煉皮", "煉骨", "煉血", "洗髓", "先天", "覺醒", "超凡", "統領",
+  "君主", "王者", "傳奇", "帝皇", "史詩", "圖騰", "傳說", "神話", "星辰",
+  "耀月", "烈日", "域主", "界王", "神王", "神皇", "神帝", "至高神"
 ];
+const SUB_REALMS = ["初期", "中期", "後期", "巔峰", "圓滿"];
+const REALMS = [];
+MAJOR_REALMS.forEach(m => {
+  SUB_REALMS.forEach(s => {
+    REALMS.push(`${m}・${s}`);
+  });
+});
+
+function getRealmLevelCap(realmIdx) {
+  // 起始上限 10 級，每突破 1 個小境界上限 +10 級（至高神圓滿為第 130 境，上限 1300 級）
+  return (realmIdx + 1) * 10;
+}
+
+function getBreakthroughCost(realmIdx) {
+  // 每突破 1 個小境界基礎消耗隨境界遞增，跨大境界（圓滿->下一階初期）額外 2.5 倍瓶頸費
+  const nextIdx = realmIdx + 1;
+  const isMajor = (nextIdx % 5 === 0);
+  const base = Math.round(500 * Math.pow(1.075, realmIdx) + nextIdx * 350);
+  return isMajor ? Math.round(base * 2.5) : base;
+}
+
+function resetAllSaveData() {
+  if (!confirm("確定要清空所有進度並重置為【凡體・初期】嗎？此動作無法復原！")) return;
+  localStorage.removeItem(SAVE_KEY);
+  localStorage.removeItem("jinyong_survivor_save_v4");
+  location.reload();
+}
 
 // 難度層級：簡單 -> 普通 -> 困難 -> 地獄 -> 深淵
 // 每升一階：怪物屬性翻3倍(3^idx)，經驗加倍(2^idx)，獎勵翻2倍(2^idx)，通關10分鐘解鎖下一階並+30背包格
@@ -820,7 +850,8 @@ function saveGame() {
    二、屬性計算與主城 UI 渲染
    ========================================================================== */
 function getPlayerTotalStats() {
-  const realmMult = 1 + saveData.realm * 0.3;
+  const majorIdx = Math.floor(saveData.realm / 5);
+  const realmMult = 1 + saveData.realm * 0.18 + majorIdx * 0.35;
   const baseAtk = (16 + (saveData.stats.body - 1) * 5) * realmMult;
   const baseDef = (5 + (saveData.stats.body - 1) * 2.5) * realmMult;
   const baseMp  = (100 + (saveData.stats.spirit - 1) * 20) * realmMult;
@@ -871,8 +902,10 @@ function renderHub() {
   if (typeof saveData.unlockedDiff !== "number") saveData.unlockedDiff = 0;
   if (typeof saveData.selectedDiff !== "number") saveData.selectedDiff = 0;
 
-  const realmName = REALMS[Math.min(saveData.realm, REALMS.length - 1)];
-  document.getElementById("uiRealm").innerText = `境界：${realmName} (第${saveData.realm + 1}重)`;
+  const maxRealmIdx = REALMS.length - 1;
+  if (saveData.realm > maxRealmIdx) saveData.realm = maxRealmIdx;
+  const realmName = REALMS[saveData.realm];
+  document.getElementById("uiRealm").innerText = `境界：${realmName} (第${saveData.realm + 1}/${REALMS.length}境)`;
   normalizeSaveData();
   document.getElementById("uiSilver").innerText = saveData.silver;
   const cb = saveData.chestBoxes;
@@ -937,14 +970,14 @@ function renderHub() {
     移動速度：<b>${st.spd}</b> (+${Math.round(st.coeffSpd*100)}%) ｜ 出招攻速：${Math.round(st.aspd * 100)}%
   `;
 
+  const cap = getRealmLevelCap(saveData.realm);
   ["body", "spirit", "meridian"].forEach(k => {
     const lv = saveData.stats[k];
-    const cost = lv * 40;
-    const cap = (saveData.realm + 1) * 5;
+    const cost = Math.round(lv * 40 * (1 + Math.floor(lv / 50) * 0.25));
     document.getElementById(`lv${k.charAt(0).toUpperCase() + k.slice(1)}`).innerText = `${lv}/${cap}`;
     const btn = document.getElementById(`btnUp${k.charAt(0).toUpperCase() + k.slice(1)}`);
     if (lv >= cap) {
-      btn.innerText = "已達瓶頸(需破階)";
+      btn.innerText = "已達瓶頸(需突破)";
       btn.disabled = true;
     } else {
       btn.innerText = `服丹修煉 (${cost}兩)`;
@@ -952,15 +985,25 @@ function renderHub() {
     }
   });
 
-  const cap = (saveData.realm + 1) * 5;
-  const btCost = (saveData.realm + 1) * 250;
-  const nextRealm = REALMS[Math.min(saveData.realm + 1, REALMS.length - 1)];
-  const canBt = saveData.stats.body >= cap && saveData.stats.spirit >= cap && saveData.stats.meridian >= cap && saveData.silver >= btCost;
-  document.getElementById("btTitle").innerText = `境界突破：${realmName} → ${nextRealm}`;
-  document.getElementById("btReq").innerText = `需肉身、丹田、筋脈皆達 Lv.${cap} 並服用【破階丹】`;
   const btnBt = document.getElementById("btnBreakthrough");
-  btnBt.innerText = `煉化破階丹 (${btCost}兩)`;
-  btnBt.disabled = !canBt;
+  if (saveData.realm >= maxRealmIdx) {
+    document.getElementById("btTitle").innerText = `👑 已登臨絕頂：【${realmName}】`;
+    document.getElementById("btReq").innerText = `肉身、丹田、筋脈最高可修煉至 Lv.${cap}，俯瞰萬界！`;
+    btnBt.innerText = "已達至高神圓滿";
+    btnBt.disabled = true;
+  } else {
+    const nextIdx = saveData.realm + 1;
+    const isMajor = (nextIdx % 5 === 0);
+    const btCost = getBreakthroughCost(saveData.realm);
+    const nextRealm = REALMS[nextIdx];
+    const canBt = saveData.stats.body >= cap && saveData.stats.spirit >= cap && saveData.stats.meridian >= cap && saveData.silver >= btCost;
+    document.getElementById("btTitle").innerText = isMajor
+      ? `✨ 大境界跨階突破：${realmName} → ${nextRealm}`
+      : `小境界突破：${realmName} → ${nextRealm}`;
+    document.getElementById("btReq").innerText = `需肉身、丹田、筋脈皆達 Lv.${cap}（突破後上限提升至 Lv.${getRealmLevelCap(nextIdx)}）`;
+    btnBt.innerText = isMajor ? `煉化渡劫破界丹 (${btCost}兩)` : `煉化破階丹 (${btCost}兩)`;
+    btnBt.disabled = !canBt;
+  }
 
   const slotsEl = document.getElementById("equipSlots");
   slotsEl.innerHTML = "";
@@ -1109,8 +1152,8 @@ function switchTab(tabName) {
 
 function upgradeStat(key) {
   const lv = saveData.stats[key];
-  const cap = (saveData.realm + 1) * 5;
-  const cost = lv * 40;
+  const cap = getRealmLevelCap(saveData.realm);
+  const cost = Math.round(lv * 40 * (1 + Math.floor(lv / 50) * 0.25));
   if (lv < cap && saveData.silver >= cost) {
     saveData.silver -= cost;
     saveData.stats[key]++;
@@ -1120,8 +1163,9 @@ function upgradeStat(key) {
 }
 
 function doBreakthrough() {
-  const cap = (saveData.realm + 1) * 5;
-  const cost = (saveData.realm + 1) * 250;
+  if (saveData.realm >= REALMS.length - 1) return;
+  const cap = getRealmLevelCap(saveData.realm);
+  const cost = getBreakthroughCost(saveData.realm);
   if (saveData.stats.body >= cap && saveData.stats.spirit >= cap && saveData.stats.meridian >= cap && saveData.silver >= cost) {
     saveData.silver -= cost;
     saveData.realm++;
