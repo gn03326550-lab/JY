@@ -75,9 +75,46 @@
 
   .tabs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
     margin-bottom: 8px;
+  }
+  .ap-tree-tier {
+    background: rgba(0,0,0,0.38);
+    border: 1px solid #55422d;
+    border-radius: 8px;
+    padding: 8px;
+    margin-bottom: 8px;
+  }
+  .ap-tier-title {
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: #ffad66;
+    margin-bottom: 6px;
+    border-bottom: 1px dashed #4a3a28;
+    padding-bottom: 4px;
+  }
+  .ap-node-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .ap-node {
+    background: rgba(20, 16, 12, 0.72);
+    border: 1px solid #4a3a28;
+    border-radius: 6px;
+    padding: 7px;
+    font-size: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .ap-node.maxed {
+    border-color: var(--gold-bright);
+    background: rgba(230, 184, 92, 0.14);
+  }
+  .ap-node.locked {
+    opacity: 0.55;
   }
   .tab-btn {
     padding: 8px 4px;
@@ -394,6 +431,7 @@
     <button class="tab-btn" onclick="switchTab('cultivate')">✨ 修行秘藏</button>
     <button class="tab-btn" onclick="switchTab('equip')">🛡️ 神兵行囊</button>
     <button class="tab-btn" onclick="switchTab('allies')">🤝 江湖俠客</button>
+    <button class="tab-btn" onclick="switchTab('langya')">📜 瑯琊閣</button>
   </div>
 
   <div class="tab-content">
@@ -492,6 +530,37 @@
       </div>
       <div class="ally-grid" id="allyGrid"></div>
     </div>
+
+    <!-- 分頁5：瑯琊閣（瑯琊榜 + 傳功閣） -->
+    <div id="tab-langya" class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.45); border:1px solid var(--gold); border-radius:8px; padding:7px 10px; margin-bottom:8px;">
+        <div style="font-size:0.85rem; font-weight:bold; color:var(--gold-bright);">
+          💠 可用悟性：<span id="uiApAvail">0</span> AP <span style="font-size:0.74rem; color:#ccc;">(累計獲得 <span id="uiApTotal">0</span> AP)</span>
+        </div>
+        <button style="padding:4px 8px; font-size:0.74rem;" onclick="resetApTree()">🔄 重置天賦</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button id="btnSubLangyaBoard" class="primary" style="flex:1; padding:7px;" onclick="switchLangyaSubTab('board')">🏆 瑯琊榜（永久任務）</button>
+        <button id="btnSubLangyaTeach" style="flex:1; padding:7px;" onclick="switchLangyaSubTab('teach')">🌳 傳功閣（AP天賦樹）</button>
+      </div>
+
+      <!-- 子分頁1：瑯琊榜（永久成就任務） -->
+      <div id="langya-sub-board">
+        <div style="font-size:0.76rem; color:var(--text-muted); margin-bottom:8px;">
+          永久江湖歷練任務（跨局累積），達成目標可領取 <b>AP 悟性點數</b>，前往【傳功閣】解鎖局內流派與絕世奧義！
+        </div>
+        <div id="langyaTaskList"></div>
+      </div>
+
+      <!-- 子分頁2：傳功閣（高階加重點數天賦樹） -->
+      <div id="langya-sub-teach" style="display:none;">
+        <div style="font-size:0.76rem; color:#90e0ef; margin-bottom:8px;">
+          階梯式武學天賦樹（越往高階消耗 AP 越多），解鎖後在局內永久生效！
+        </div>
+        <div id="apTreeContainer"></div>
+      </div>
+    </div>
   </div>
 
   <div class="hub-footer">
@@ -533,6 +602,15 @@
     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
       <h3 style="color:var(--gold-bright); margin:0;">✨ 領悟武學奧義 ✨</h3>
       <button id="btnModalAutoUpgrade" onclick="toggleAutoUpgrade()" style="font-size:0.74rem; padding:4px 8px;">🤖 自動升級：關</button>
+    </div>
+    <div id="skillFocusBar" style="display:none; background:rgba(0,0,0,0.45); border:1px solid #55422d; border-radius:6px; padding:6px; margin-top:6px;">
+      <div style="font-size:0.72rem; color:#ffad66; margin-bottom:4px;" id="skillFocusHint">🎯 武學專精・指定流派提升出現機率：</div>
+      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px;">
+        <button id="btnFocusNone" style="padding:3px 2px; font-size:0.7rem;" onclick="setSkillFocusPref('none')">均衡隨機</button>
+        <button id="btnFocusYequan" style="padding:3px 2px; font-size:0.7rem;" onclick="setSkillFocusPref('yequan')">👊 野球拳流</button>
+        <button id="btnFocusBasic" style="padding:3px 2px; font-size:0.7rem;" onclick="setSkillFocusPref('basic')">⚔️ 普攻流</button>
+        <button id="btnFocusUlt" style="padding:3px 2px; font-size:0.7rem;" onclick="setSkillFocusPref('ult')">🔥 絕招流</button>
+      </div>
     </div>
     <div style="font-size:0.75rem; color:var(--text-muted); margin:6px 0 8px 0;" id="slotLockHint"></div>
     <div id="upgradeOptions"></div>
@@ -777,6 +855,13 @@ let saveData = {
   unlockedAllyWeapons: [],
   zhouQuestTotal: 0,
   zhouQuestAfterUnlock: 0,
+  blackwindTotal: 0,
+  totalKillsAllTime: 0,
+  totalChestsOpened: 0,
+  claimedTasks: [],
+  apBonus: 0,
+  apNodes: {},
+  skillFocusPref: "none",
   autoUpgrade: false
 };
 
@@ -895,6 +980,272 @@ function getPlayerTotalStats() {
     critDmg: 1.65,
     maxHp: Math.round(maxHp)
   };
+}
+
+
+/* ==========================================================================
+   瑯琊閣系統：瑯琊榜（永久成就任務） + 傳功閣（高階加重 AP 天賦樹）
+   ========================================================================== */
+const LANGYA_TASKS = [
+  // 黑風寨討伐線
+  { id: "bw_10",  cat: "🏴‍☠️ 黑風寨討伐", title: "初探黑風寨", desc: "累計踏入並討伐 10 個黑風寨", statKey: "blackwindTotal", target: 10, ap: 2 },
+  { id: "bw_30",  cat: "🏴‍☠️ 黑風寨討伐", title: "剿匪先鋒",   desc: "累計踏入並討伐 30 個黑風寨", statKey: "blackwindTotal", target: 30, ap: 4 },
+  { id: "bw_60",  cat: "🏴‍☠️ 黑風寨討伐", title: "黑風剋星",   desc: "累計踏入並討伐 60 個黑風寨", statKey: "blackwindTotal", target: 60, ap: 7 },
+  { id: "bw_100", cat: "🏴‍☠️ 黑風寨討伐", title: "蕩平黑風嶺", desc: "累計踏入並討伐 100 個黑風寨", statKey: "blackwindTotal", target: 100, ap: 10 },
+
+  // 老頑童奇遇線
+  { id: "zb_5",   cat: "🤪 老頑童奇遇", title: "童心未泯",   desc: "累計完成 5 次老頑童奇遇任務", statKey: "zhouQuestTotal", target: 5,  ap: 2 },
+  { id: "zb_20",  cat: "🤪 老頑童奇遇", title: "忘年之交",   desc: "累計完成 20 次老頑童奇遇任務", statKey: "zhouQuestTotal", target: 20, ap: 4 },
+  { id: "zb_40",  cat: "🤪 老頑童奇遇", title: "互搏傳人",   desc: "累計完成 40 次老頑童奇遇任務", statKey: "zhouQuestTotal", target: 40, ap: 7 },
+  { id: "zb_70",  cat: "🤪 老頑童奇遇", title: "百花谷知音", desc: "累計完成 70 次老頑童奇遇任務", statKey: "zhouQuestTotal", target: 70, ap: 10 },
+
+  // 江湖歷練線（讓玩家多線並進穩拿 AP）
+  { id: "kl_1000",  cat: "⚔️ 江湖斬敵", title: "初露鋒芒", desc: "累計擊敗 1,000 名敵人",   statKey: "totalKillsAllTime", target: 1000,  ap: 2 },
+  { id: "kl_5000",  cat: "⚔️ 江湖斬敵", title: "萬人敵",   desc: "累計擊敗 5,000 名敵人",   statKey: "totalKillsAllTime", target: 5000,  ap: 4 },
+  { id: "kl_20000", cat: "⚔️ 江湖斬敵", title: "武林神話", desc: "累計擊敗 20,000 名敵人",  statKey: "totalKillsAllTime", target: 20000, ap: 7 },
+  { id: "ch_50",    cat: "📦 鑒寶開箱", title: "神兵鑒賞", desc: "累計開啟 50 個江湖寶箱",   statKey: "totalChestsOpened", target: 50,    ap: 3 }
+];
+
+// 傳功閣天賦樹（越往高階消耗 AP 越多：第一層 1~2 AP，第二層 3~4 AP，第三層 5~6 AP，第四層 8 AP）
+const AP_TREE_TIERS = [
+  {
+    tier: 1,
+    title: "第一重・根基心法（每級 1~2 AP｜無前置）",
+    reqTotalSpent: 0,
+    nodes: [
+      {
+        id: "ap_focus_roll",
+        name: "🎯 武學專精・流派指定",
+        maxLv: 3,
+        costs: [1, 2, 3],
+        desc: "解鎖局內「流派偏好指定」，大幅提高指定方向（普攻流／絕招流／野球拳）在升級三選一的出現機率（每級+35%權重）"
+      },
+      {
+        id: "ap_magnet_range",
+        name: "🧲 吸星納氣・拾取範圍",
+        maxLv: 3,
+        costs: [1, 2, 2],
+        desc: "局內真氣珠與銀兩自動吸取半徑每級 +45%（最高 +135%）"
+      },
+      {
+        id: "ap_start_boost",
+        name: "⚡ 初入戰陣・先天真氣",
+        maxLv: 3,
+        costs: [1, 2, 3],
+        desc: "進場直接獲得額外起始等級 +1（最高開局 Lv.4）且初始內力 +20%"
+      },
+      {
+        id: "ap_loot_fortune",
+        name: "💰 江湖氣運・財寶雙收",
+        maxLv: 3,
+        costs: [1, 2, 3],
+        desc: "局內銀兩掉落 +15%、經驗獲取 +10%（每級疊加）"
+      }
+    ]
+  },
+  {
+    tier: 2,
+    title: "第二重・進階絕學（需已投入 4 AP｜高階加重點數 3~4 AP）",
+    reqTotalSpent: 4,
+    nodes: [
+      {
+        id: "ap_yequan_power",
+        name: "👊 野球拳勁・剛猛無儔",
+        maxLv: 3,
+        costs: [3, 4, 5],
+        desc: "野球拳基礎與覺醒傷害每級 +25%、出拳攻速每級 +12%"
+      },
+      {
+        id: "ap_ult_mastery",
+        name: "🔥 絕學歸元・蓄氣狂湧",
+        maxLv: 3,
+        costs: [3, 4, 5],
+        desc: "內力大招蓄氣速度每級 +20%、大招傷害每級 +20%"
+      }
+    ]
+  },
+  {
+    tier: 3,
+    title: "第三重・傳功秘傳（需已投入 12 AP｜重磅節點 5~6 AP）",
+    reqTotalSpent: 12,
+    nodes: [
+      {
+        id: "ap_yequan_aoyi",
+        name: "💥 野球奧義・八方震拳",
+        maxLv: 2,
+        costs: [5, 7],
+        desc: "【十級野球拳專屬強化】Lv.1：十級野球拳出招時同時向八方震出環形拳勁衝擊附近所有敵人；Lv.2：八方震拳範圍與傷害翻倍並附帶強效擊退！"
+      },
+      {
+        id: "ap_hubo_mastery",
+        name: "☯️ 左右互搏精通",
+        maxLv: 1,
+        costs: [6],
+        desc: "「半吊子的左右互搏」作用期間二連發機率額外 +25%（基礎25% + 周伯通25% + 專武25% + 精通25% = 100% 必觸發二連大招！）"
+      }
+    ]
+  }
+];
+
+function getTotalEarnedAp() {
+  if (!Array.isArray(saveData.claimedTasks)) saveData.claimedTasks = [];
+  let sum = saveData.apBonus || 0;
+  LANGYA_TASKS.forEach(t => {
+    if (saveData.claimedTasks.includes(t.id)) sum += t.ap;
+  });
+  return sum;
+}
+
+function getSpentAp() {
+  const nodes = saveData.apNodes || {};
+  let spent = 0;
+  AP_TREE_TIERS.forEach(tier => {
+    tier.nodes.forEach(n => {
+      const lv = nodes[n.id] || 0;
+      for (let i = 0; i < lv; i++) spent += n.costs[i] || 1;
+    });
+  });
+  return spent;
+}
+
+function getAvailableAp() {
+  return Math.max(0, getTotalEarnedAp() - getSpentAp());
+}
+
+function getApNodeLevel(nodeId) {
+  return (saveData.apNodes && saveData.apNodes[nodeId]) ? saveData.apNodes[nodeId] : 0;
+}
+
+function switchLangyaSubTab(sub) {
+  const bEl = document.getElementById("langya-sub-board");
+  const tEl = document.getElementById("langya-sub-teach");
+  const btnB = document.getElementById("btnSubLangyaBoard");
+  const btnT = document.getElementById("btnSubLangyaTeach");
+  if (!bEl || !tEl) return;
+  const isBoard = sub === "board";
+  bEl.style.display = isBoard ? "block" : "none";
+  tEl.style.display = isBoard ? "none" : "block";
+  if (btnB) btnB.className = isBoard ? "primary" : "";
+  if (btnT) btnT.className = !isBoard ? "primary" : "";
+  renderLangya();
+}
+
+function claimLangyaTask(taskId) {
+  if (!Array.isArray(saveData.claimedTasks)) saveData.claimedTasks = [];
+  if (saveData.claimedTasks.includes(taskId)) return;
+  const task = LANGYA_TASKS.find(t => t.id === taskId);
+  if (!task) return;
+  const curVal = saveData[task.statKey] || 0;
+  if (curVal < task.target) return;
+  saveData.claimedTasks.push(taskId);
+  saveGame();
+  renderLangya();
+}
+
+function upgradeApNode(nodeId) {
+  if (!saveData.apNodes) saveData.apNodes = {};
+  const spent = getSpentAp();
+  const avail = getAvailableAp();
+  for (const tier of AP_TREE_TIERS) {
+    const node = tier.nodes.find(n => n.id === nodeId);
+    if (node) {
+      if (spent < tier.reqTotalSpent) return;
+      const curLv = saveData.apNodes[nodeId] || 0;
+      if (curLv >= node.maxLv) return;
+      const cost = node.costs[curLv];
+      if (avail < cost) return;
+      saveData.apNodes[nodeId] = curLv + 1;
+      saveGame();
+      renderLangya();
+      return;
+    }
+  }
+}
+
+function resetApTree() {
+  if (getSpentAp() <= 0) return;
+  if (!confirm("確定要重置【傳功閣】所有已分配的 AP 點數嗎？（全額返還）")) return;
+  saveData.apNodes = {};
+  saveGame();
+  renderLangya();
+}
+
+function renderLangya() {
+  if (!Array.isArray(saveData.claimedTasks)) saveData.claimedTasks = [];
+  if (!saveData.apNodes) saveData.apNodes = {};
+  const totalAp = getTotalEarnedAp();
+  const spentAp = getSpentAp();
+  const availAp = getAvailableAp();
+
+  const elAvail = document.getElementById("uiApAvail");
+  const elTotal = document.getElementById("uiApTotal");
+  if (elAvail) elAvail.innerText = availAp;
+  if (elTotal) elTotal.innerText = totalAp;
+
+  // 1. 渲染瑯琊榜（永久任務）
+  const taskListEl = document.getElementById("langyaTaskList");
+  if (taskListEl) {
+    taskListEl.innerHTML = "";
+    LANGYA_TASKS.forEach(t => {
+      const cur = saveData[t.statKey] || 0;
+      const claimed = saveData.claimedTasks.includes(t.id);
+      const ready = !claimed && cur >= t.target;
+      const pct = Math.min(100, Math.round((cur / t.target) * 100));
+      const card = document.createElement("div");
+      card.className = "stat-card";
+      if (claimed) card.style.opacity = "0.62";
+      else if (ready) card.style.borderColor = "var(--gold-bright)";
+      card.innerHTML = `
+        <div class="stat-info" style="flex:1; padding-right:8px;">
+          <div style="font-size:0.7rem; color:#ffad66;">${t.cat}</div>
+          <h4>${t.title} <span style="color:#64dfdf; font-size:0.8rem;">(+${t.ap} AP)</span></h4>
+          <p>${t.desc}</p>
+          <div style="margin-top:4px; background:#111; border-radius:4px; height:6px; overflow:hidden;">
+            <div style="width:${pct}%; height:100%; background:${claimed ? '#3d9956' : '#e6b85c'};"></div>
+          </div>
+          <div style="font-size:0.7rem; color:#ccc; margin-top:2px;">進度：${Math.min(cur, t.target)} / ${t.target}</div>
+        </div>
+        <button class="${ready ? 'primary' : ''}" ${ready ? '' : 'disabled'} onclick="claimLangyaTask('${t.id}')">
+          ${claimed ? '✓ 已領取' : (ready ? `領取 +${t.ap} AP` : '進行中')}
+        </button>
+      `;
+      taskListEl.appendChild(card);
+    });
+  }
+
+  // 2. 渲染傳功閣（AP 天賦樹）
+  const treeEl = document.getElementById("apTreeContainer");
+  if (treeEl) {
+    treeEl.innerHTML = "";
+    AP_TREE_TIERS.forEach(tier => {
+      const unlockedTier = spentAp >= tier.reqTotalSpent;
+      const tierBox = document.createElement("div");
+      tierBox.className = "ap-tree-tier";
+      tierBox.innerHTML = `<div class="ap-tier-title">${unlockedTier ? '🔓' : '🔒'} ${tier.title} ${unlockedTier ? '' : `(還差 ${tier.reqTotalSpent - spentAp} AP)`}</div>`;
+      const grid = document.createElement("div");
+      grid.className = "ap-node-grid";
+      tier.nodes.forEach(n => {
+        const curLv = saveData.apNodes[n.id] || 0;
+        const isMax = curLv >= n.maxLv;
+        const nextCost = isMax ? 0 : n.costs[curLv];
+        const canBuy = unlockedTier && !isMax && availAp >= nextCost;
+        const nodeDiv = document.createElement("div");
+        nodeDiv.className = `ap-node ${isMax ? 'maxed' : ''} ${!unlockedTier ? 'locked' : ''}`;
+        nodeDiv.innerHTML = `
+          <div>
+            <div style="font-weight:bold; color:var(--gold-bright);">${n.name} <span style="color:#7ee081;">(${curLv}/${n.maxLv})</span></div>
+            <div style="font-size:0.71rem; color:#ccc; margin:4px 0; line-height:1.35;">${n.desc}</div>
+          </div>
+          <button style="width:100%; margin-top:4px; padding:4px; font-size:0.73rem;" class="${canBuy ? 'primary' : ''}" ${canBuy ? '' : 'disabled'} onclick="upgradeApNode('${n.id}')">
+            ${isMax ? '✨ 已滿級' : (!unlockedTier ? `需先投入 ${tier.reqTotalSpent} AP` : `點亮 (${nextCost} AP)`)}
+          </button>
+        `;
+        grid.appendChild(nodeDiv);
+      });
+      tierBox.appendChild(grid);
+      treeEl.appendChild(tierBox);
+    });
+  }
 }
 
 function renderHub() {
@@ -1139,15 +1490,17 @@ function renderHub() {
     `;
     allyGrid.appendChild(div);
   });
+  renderLangya();
 }
 
 function switchTab(tabName) {
   document.querySelectorAll(".tab-btn").forEach((b, i) => {
-    const keys = ["sect", "cultivate", "equip", "allies"];
+    const keys = ["sect", "cultivate", "equip", "allies", "langya"];
     b.classList.toggle("active", keys[i] === tabName);
   });
   document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
   document.getElementById(`tab-${tabName}`).classList.add("active");
+  if (tabName === "langya") renderLangya();
 }
 
 function upgradeStat(key) {
@@ -1315,6 +1668,7 @@ function openChest() {
   const tier = getSelectedOpenTier();
   if ((saveData.chestBoxes[tier] || 0) <= 0 || saveData.bag.length >= cap) return;
   saveData.chestBoxes[tier]--;
+  saveData.totalChestsOpened = (saveData.totalChestsOpened || 0) + 1;
   saveData.bag.push(createEquipmentFromChestTier(tier));
   saveGame();
   renderHub();
@@ -1326,6 +1680,7 @@ function openChestMax() {
   let opened = 0;
   while ((saveData.chestBoxes[tier] || 0) > 0 && saveData.bag.length < cap) {
     saveData.chestBoxes[tier]--;
+    saveData.totalChestsOpened = (saveData.totalChestsOpened || 0) + 1;
     saveData.bag.push(createEquipmentFromChestTier(tier));
     opened++;
   }
@@ -1618,6 +1973,10 @@ function startBattle() {
 
   const st = getPlayerTotalStats();
   const curDiff = DIFFICULTIES[saveData.selectedDiff || 0] || DIFFICULTIES[0];
+  const startBoostLv = getApNodeLevel("ap_start_boost");
+  const initLv = 1 + startBoostLv;
+  const initNextXp = Math.round(10 * Math.pow(1.35, startBoostLv));
+  const initEnergy = Math.min(100, 45 + startBoostLv * 20);
   gameState = {
     time: 0,
     difficulty: curDiff,
@@ -1629,7 +1988,7 @@ function startBattle() {
       hp: st.maxHp, maxHp: st.maxHp,
       baseStats: st,
       facing: { x: 1, y: 0 },
-      lv: 1, xp: 0, nextXp: 10,
+      lv: initLv, xp: 0, nextXp: initNextXp,
       silverEarned: 0,
       chestsEarned: 0,
       chestBoxesEarned: [0, 0, 0, 0, 0],
@@ -1643,7 +2002,7 @@ function startBattle() {
       passives: {},
       // 內力大招狀態機：charging（蓄氣中） / windup（前搖聚氣0.45秒） / cooldown（冷卻2.5秒）
       ult: {
-        energy: 45, // 開場先給45%內力方便快速體驗第一發大招
+        energy: initEnergy,
         state: "charging",
         timer: 0,
         shieldTimer: 0
@@ -1817,7 +2176,8 @@ function castSectUltimate(isEcho = false) {
   const st = getLiveCombatStats();
   const sect = saveData.selectedSect;
   const mpBonus = 1 + (st.mp - 100) / 220; // 內力越高，大招威力越強
-  const ultPower = (st.atk * 2.4) * mpBonus * (1 + (p.skills.sectMain - 1) * 0.15);
+  const apUltLv = getApNodeLevel("ap_ult_mastery");
+  const ultPower = (st.atk * 2.4) * mpBonus * (1 + (p.skills.sectMain - 1) * 0.15) * (1 + apUltLv * 0.20);
 
   // 若非二連發殘影，且身上有「半吊子的左右互搏」，基礎25%（周伯通出戰+25%=50%，專武再+25%=75%）
   if (!isEcho && p.huboTimer > 0 && Math.random() < getHuboTriggerChance()) {
@@ -1956,6 +2316,26 @@ function executeUpgradeChoice(c) {
   resumeFromUpgradeModal();
 }
 
+function syncSkillFocusButtons() {
+  const pref = saveData.skillFocusPref || "none";
+  const map = {
+    none: "btnFocusNone",
+    yequan: "btnFocusYequan",
+    basic: "btnFocusBasic",
+    ult: "btnFocusUlt"
+  };
+  Object.keys(map).forEach(k => {
+    const btn = document.getElementById(map[k]);
+    if (btn) btn.className = pref === k ? "primary" : "";
+  });
+}
+
+function setSkillFocusPref(pref) {
+  saveData.skillFocusPref = pref;
+  saveGame();
+  syncSkillFocusButtons();
+}
+
 function triggerLevelUp() {
   battleRunning = false;
   const p = gameState.player;
@@ -2002,8 +2382,49 @@ function triggerLevelUp() {
     };
   });
 
+  // 依據「武學專精・流派指定」計算抽牌權重（普攻流 / 絕招流 / 野球拳流）
+  const focusLv = getApNodeLevel("ap_focus_roll");
+  const focusBar = document.getElementById("skillFocusBar");
+  if (focusBar) {
+    focusBar.style.display = focusLv > 0 ? "block" : "none";
+    if (focusLv > 0) {
+      const boostPct = focusLv * 35;
+      document.getElementById("skillFocusHint").innerText = `🎯 武學專精 Lv.${focusLv}（指定流派出現權重 +${boostPct}%）：`;
+      syncSkillFocusButtons();
+    }
+  }
+
+  const rawPool = [...skillOptions, ...passiveOptions];
+  const pref = saveData.skillFocusPref || "none";
+  const weightBonus = focusLv * 0.35;
+  const weightedPick = (pool, count) => {
+    const bag = [...pool];
+    const picked = [];
+    while (bag.length > 0 && picked.length < count) {
+      const weights = bag.map(opt => {
+        let w = 1.0;
+        if (focusLv > 0 && pref !== "none") {
+          if (pref === "yequan" && opt.key === "yequan") w += weightBonus * 2.2;
+          else if (pref === "basic" && (opt.key === "sectSub" || opt.key === "p_atk" || opt.key === "p_aspd" || opt.key === "p_crit")) w += weightBonus;
+          else if (pref === "ult" && (opt.key === "sectMain" || opt.key === "p_mp")) w += weightBonus;
+        }
+        return w;
+      });
+      const totalW = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * totalW;
+      let chosenIdx = 0;
+      for (let i = 0; i < weights.length; i++) {
+        r -= weights[i];
+        if (r <= 0) { chosenIdx = i; break; }
+      }
+      picked.push(bag[chosenIdx]);
+      bag.splice(chosenIdx, 1);
+    }
+    return picked;
+  };
+
   const btnClose = document.getElementById("btnCloseUpgradeModal");
-  let combinedPool = [...skillOptions, ...passiveOptions].sort(() => Math.random() - 0.5).slice(0, 3);
+  let combinedPool = weightedPick(rawPool, 3);
 
   if (slotFull && passiveOptions.length > 0) {
     // 5格選滿後，加入「🎲 系統隨機強化」選項，並允許關閉選單由系統自動強化剩餘未滿級項目
@@ -2178,7 +2599,10 @@ function getHuboTriggerChance() {
       chance += 0.25; // 專武覺醒再 +25% -> 75%
     }
   }
-  return chance;
+  if (getApNodeLevel("ap_hubo_mastery") > 0) {
+    chance += 0.25; // 左右互搏精通再 +25% -> 滿配 100% 必二連發！
+  }
+  return Math.min(1.0, chance);
 }
 
 function progressZhouQuest(type, amount) {
@@ -2255,7 +2679,8 @@ function updateBattle(dt) {
   if (ult.shieldTimer > 0) ult.shieldTimer = Math.max(0, ult.shieldTimer - dt);
 
   if (ult.state === "charging") {
-    const chargeSpeed = 9 * (1 + (st.mp - 100) / 140);
+    const apChargeMult = 1 + getApNodeLevel("ap_ult_mastery") * 0.20;
+    const chargeSpeed = 9 * (1 + (st.mp - 100) / 140) * apChargeMult;
     ult.energy = Math.min(100, ult.energy + chargeSpeed * dt);
     if (ult.energy >= 100) {
       ult.state = "windup";
@@ -2424,6 +2849,8 @@ function updateBattle(dt) {
         gameState.effects.push({ type: "explosion", x: p.x, y: p.y, r: 165, life: 0.4 });
         addFloatText(p.x, p.y - 42, "🕸️ 30隻小怪包圍 (+50%強度)！", "#ff9f1c", 17);
       } else if (sp.type === "blackwind_trap") {
+        saveData.blackwindTotal = (saveData.blackwindTotal || 0) + 1;
+        saveGame();
         // 黑風寨：1 BOSS、10 菁英、40 小怪，強度為普通怪再強化 100%（2.0x）
         const bwMult = getEnemyScale("mob") * 2.0;
         gameState.enemies.push({
@@ -2464,8 +2891,12 @@ function updateBattle(dt) {
     }
   }
 
-  // 4. 共通本命武學：野球拳
-  p.timers.yequan += dt * st.aspd;
+  // 4. 共通本命武學：野球拳（受 AP 野球拳勁 與 野球奧義・八方震拳 強化）
+  const apYqLv = getApNodeLevel("ap_yequan_power");
+  const apYqAoyiLv = getApNodeLevel("ap_yequan_aoyi");
+  const yqDmgMult = 1 + apYqLv * 0.25;
+  const yqAspdMult = 1 + apYqLv * 0.12;
+  p.timers.yequan += dt * st.aspd * yqAspdMult;
   if (p.timers.yequan >= 1.1) {
     p.timers.yequan = 0;
     const target = getNearestEnemy(p.x, p.y);
@@ -2478,22 +2909,51 @@ function updateBattle(dt) {
     if (p.skills.yequan < 10) {
       const icons = ["✊", "✌️", "🖐️"];
       const icon = icons[Math.floor(Math.random() * 3)];
-      const dmg = st.atk * (0.8 + p.skills.yequan * 0.18);
+      const dmg = st.atk * (0.8 + p.skills.yequan * 0.18) * yqDmgMult;
       gameState.projectiles.push({
         type: "yequan_small", icon,
         x: p.x, y: p.y, vx: dir.x * 340, vy: dir.y * 340,
         r: 14, dmg, pierce: 1, life: 1.4
       });
     } else {
+      // 十級野球拳真意覺醒
       ["✊", "✌️", "🖐️"].forEach((icon, i) => {
         const spread = (i - 1) * 0.22;
         const ang = Math.atan2(dir.y, dir.x) + spread;
         gameState.projectiles.push({
           type: "yequan_max", icon,
           x: p.x, y: p.y, vx: Math.cos(ang) * 460, vy: Math.sin(ang) * 460,
-          r: 34, dmg: st.atk * 3.4, pierce: 99, life: 1.6
+          r: 34, dmg: st.atk * 3.4 * yqDmgMult, pierce: 99, life: 1.6
         });
       });
+
+      // 野球奧義・八方震拳：讓十級野球拳朝四面八方攻擊並震退附近敵人
+      if (apYqAoyiLv > 0) {
+        const aoyiR = apYqAoyiLv >= 2 ? 215 : 155;
+        const aoyiDmg = st.atk * (apYqAoyiLv >= 2 ? 3.2 : 2.0) * yqDmgMult;
+        const aoyiKb = apYqAoyiLv >= 2 ? 65 : 32;
+        const dirCount = apYqAoyiLv >= 2 ? 12 : 8;
+        const icons = ["✊", "✌️", "🖐️"];
+        gameState.effects.push({ type: "ult_gaibang", x: p.x, y: p.y, r: aoyiR, life: 0.35 });
+        for (let k = 0; k < dirCount; k++) {
+          const ang = (Math.PI * 2 / dirCount) * k + gameState.time * 0.5;
+          gameState.projectiles.push({
+            type: "yequan_max", icon: icons[k % 3],
+            x: p.x, y: p.y, vx: Math.cos(ang) * 410, vy: Math.sin(ang) * 410,
+            r: apYqAoyiLv >= 2 ? 28 : 22, dmg: aoyiDmg * 0.55, pierce: 6, knockback: aoyiKb * 0.4, life: 0.42
+          });
+        }
+        for (const e of gameState.enemies) {
+          const { dx, dy, dist } = getWrappedDelta(p.x, p.y, e.x, e.y);
+          if (dist <= aoyiR + e.r) {
+            dealDamage(e, aoyiDmg, st);
+            if (dist > 0) {
+              e.x = wrapCoord(e.x + (dx / dist) * aoyiKb, ARENA_HALF_W);
+              e.y = wrapCoord(e.y + (dy / dist) * aoyiKb, ARENA_HALF_H);
+            }
+          }
+        }
+      }
     }
   }
 
@@ -2731,6 +3191,7 @@ function updateBattle(dt) {
     const e = gameState.enemies[i];
     if (e.hp <= 0) {
       p.kills++;
+      saveData.totalKillsAllTime = (saveData.totalKillsAllTime || 0) + 1;
       if (e.isElite) progressZhouQuest("elites", 1);
       else if (!e.isBoss) progressZhouQuest("mobs", 1);
 
@@ -2776,11 +3237,14 @@ function updateBattle(dt) {
     }
   }
 
-  // 9. 拾取掉落物
+  // 9. 拾取掉落物（受 AP 吸星納氣 與 江湖氣運 加成）
+  const apMagLv = getApNodeLevel("ap_magnet_range");
+  const apLootLv = getApNodeLevel("ap_loot_fortune");
+  const pickupRadius = 85 * (1 + apMagLv * 0.45);
   for (let i = gameState.drops.length - 1; i >= 0; i--) {
     const d = gameState.drops[i];
     const { dx, dy, dist } = getWrappedDelta(d.x, d.y, p.x, p.y);
-    if (dist < 85 || d.magnet) {
+    if (dist < pickupRadius || d.magnet) {
       const ang = Math.atan2(dy, dx);
       d.x = wrapCoord(d.x + Math.cos(ang) * 420 * dt, ARENA_HALF_W);
       d.y = wrapCoord(d.y + Math.sin(ang) * 420 * dt, ARENA_HALF_H);
@@ -2790,7 +3254,8 @@ function updateBattle(dt) {
         const diffXpMult = (gameState && gameState.difficulty) ? gameState.difficulty.xpMult : 1;
         const lvBonus = 1 + (p.lv - 1) * 0.01; // 1級 +1% 經驗
         const talentBonus = 1 + (p.passives["p_exp"] || 0) * 0.10; // 天賦異稟：1級+10%，滿10級+100%
-        p.xp += d.val * diffXpMult * lvBonus * talentBonus;
+        const apXpBonus = 1 + apLootLv * 0.10;
+        p.xp += d.val * diffXpMult * lvBonus * talentBonus * apXpBonus;
         if (p.xp >= p.nextXp) {
           p.xp -= p.nextXp;
           p.lv++;
@@ -2798,9 +3263,10 @@ function updateBattle(dt) {
           triggerLevelUp();
         }
       } else if (d.type === "silver") {
-        p.silverEarned += d.val;
-        progressZhouQuest("silver", d.val);
-        addFloatText(p.x, p.y - 25, `+${d.val}兩`, "#ffd97d", 13);
+        const silverGain = Math.round(d.val * (1 + apLootLv * 0.15));
+        p.silverEarned += silverGain;
+        progressZhouQuest("silver", silverGain);
+        addFloatText(p.x, p.y - 25, `+${silverGain}兩`, "#ffd97d", 13);
       } else if (d.type === "chest") {
         const cGain = d.val || 1;
         const tIdx = Math.min(4, Math.max(0, d.tier || 0));
@@ -3161,6 +3627,174 @@ function drawInkEnemy(sx, sy, e, time) {
   ctx.restore();
 }
 
+const LANDMARKS = [
+  // 起點與市井據點
+  { name: "主角居", x: 185, y: -230, kind: "house" },
+  { name: "河洛客棧", x: 195, y: -265, kind: "inn" },
+  { name: "福威鏢局", x: 245, y: -95,  kind: "gate" },
+  { name: "南賢居", x: 340, y: 285,  kind: "house" },
+  { name: "龍門客棧", x: -510, y: 565, kind: "inn" },
+  { name: "有間客棧", x: -630, y: -760, kind: "inn" },
+
+  // 名門正派與武林聖地
+  { name: "少林寺", x: 215, y: 145,  kind: "temple" },
+  { name: "武當派", x: 110, y: 375,  kind: "palace" },
+  { name: "華山派", x: -55, y: 155,  kind: "peak" },
+  { name: "思過崖", x: -85, y: 150,  kind: "cliff" },
+  { name: "峨嵋派", x: -110, y: 760, kind: "peak" },
+  { name: "崑崙派", x: -975, y: 830, kind: "peak" },
+  { name: "丐幫", x: 125, y: -110,  kind: "gate" },
+  { name: "古墓", x: -300, y: -325, kind: "tomb" },
+
+  // 魔教與奇人秘境
+  { name: "光明頂", x: -845, y: 695, kind: "peak" },
+  { name: "黑木崖", x: -595, y: -550, kind: "cliff" },
+  { name: "五毒教", x: 50, y: 855,   kind: "totem" },
+  { name: "星宿海", x: -525, y: 775, kind: "lake" },
+  { name: "燕子塢", x: -60, y: -445, kind: "pavilion" },
+  { name: "絕情谷", x: -555, y: -90, kind: "valley" },
+
+  // 神兵奇遇與海外諸島
+  { name: "桃花島", x: 105, y: -780, kind: "island" },
+  { name: "冰火島", x: -540, y: -740, kind: "island" },
+  { name: "俠客島", x: 675, y: 300,  kind: "island" },
+  { name: "台灣島(聖堂)", x: 445, y: -335, kind: "island" }
+];
+
+function drawInkLandmark(sx, sy, lm, time) {
+  ctx.save();
+  ctx.translate(sx, sy);
+  const ink = "rgba(42, 35, 28, 0.34)";
+  const inkSoft = "rgba(42, 35, 28, 0.16)";
+  const accentRed = "rgba(158, 42, 43, 0.32)";
+  const accentBlue = "rgba(38, 84, 124, 0.26)";
+  const accentGold = "rgba(166, 118, 38, 0.28)";
+
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = inkSoft;
+  ctx.lineWidth = 1.8;
+
+  if (lm.kind === "temple") {
+    // 少林寺：重簷飛翹大殿 + 山門牌坊
+    ctx.beginPath();
+    ctx.moveTo(-42, -6); ctx.lineTo(0, -34); ctx.lineTo(42, -6);
+    ctx.quadraticCurveTo(0, -14, -42, -6);
+    ctx.fill(); ctx.stroke();
+    ctx.fillRect(-26, -6, 52, 26);
+    ctx.strokeRect(-26, -6, 52, 26);
+    ctx.fillStyle = accentRed;
+    ctx.fillRect(-6, 4, 12, 16);
+    ctx.strokeStyle = accentGold;
+    ctx.beginPath(); ctx.moveTo(-36, 20); ctx.lineTo(36, 20); ctx.stroke();
+
+  } else if (lm.kind === "palace") {
+    // 武當派：太極道觀 + 八卦陣紋底座
+    ctx.strokeStyle = accentBlue;
+    ctx.beginPath(); ctx.ellipse(0, 18, 44, 13, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(-34, -8); ctx.lineTo(0, -30); ctx.lineTo(34, -8); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillRect(-20, -8, 40, 22);
+    ctx.strokeRect(-20, -8, 40, 22);
+    ctx.beginPath(); ctx.arc(0, 3, 6, 0, Math.PI * 2); ctx.stroke();
+
+  } else if (lm.kind === "peak") {
+    // 名山大岳（華山 / 峨嵋 / 崑崙 / 光明頂）：層疊峻嶺與雲氣
+    ctx.beginPath();
+    ctx.moveTo(-48, 20); ctx.lineTo(-16, -28); ctx.lineTo(6, -6); ctx.lineTo(24, -36); ctx.lineTo(50, 20);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    if (lm.name === "光明頂") {
+      ctx.strokeStyle = accentRed;
+      ctx.beginPath(); ctx.arc(24, -40, 9 + Math.sin(time * 3) * 1.5, 0, Math.PI * 2); ctx.stroke();
+    } else if (lm.name === "崑崙派") {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.beginPath(); ctx.moveTo(24, -36); ctx.lineTo(14, -18); ctx.lineTo(34, -18); ctx.closePath(); ctx.fill();
+    }
+
+  } else if (lm.kind === "cliff") {
+    // 峭壁絕崖（思過崖 / 黑木崖）：陡峭斷崖與懸空石徑
+    ctx.beginPath();
+    ctx.moveTo(-40, 22); ctx.lineTo(-24, -26); ctx.lineTo(12, -26); ctx.lineTo(36, 22);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = lm.name === "黑木崖" ? accentRed : ink;
+    ctx.beginPath(); ctx.moveTo(-24, -26); ctx.lineTo(16, -26); ctx.stroke();
+
+  } else if (lm.kind === "inn") {
+    // 江湖客棧：木造客棧屋簷 + 懸掛酒旗
+    ctx.beginPath();
+    ctx.moveTo(-34, -4); ctx.lineTo(0, -24); ctx.lineTo(34, -4); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillRect(-22, -4, 44, 22);
+    ctx.strokeRect(-22, -4, 44, 22);
+    // 酒旗
+    ctx.strokeStyle = ink;
+    ctx.beginPath(); ctx.moveTo(28, 18); ctx.lineTo(28, -22); ctx.stroke();
+    ctx.fillStyle = accentRed;
+    ctx.fillRect(28, -20, 12, 9);
+
+  } else if (lm.kind === "house" || lm.kind === "gate") {
+    // 居所 / 鏢局 / 幫會大門：青瓦院落與雙柱牌樓
+    ctx.beginPath();
+    ctx.moveTo(-30, -4); ctx.lineTo(0, -20); ctx.lineTo(30, -4); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillRect(-18, -4, 36, 20);
+    ctx.strokeRect(-18, -4, 36, 20);
+    if (lm.kind === "gate") {
+      ctx.strokeStyle = accentGold;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-26, 16); ctx.lineTo(-26, -12); ctx.moveTo(26, 16); ctx.lineTo(26, -12); ctx.stroke();
+    }
+
+  } else if (lm.kind === "tomb") {
+    // 古墓：幽深石門與古松碑影
+    ctx.beginPath();
+    ctx.moveTo(-36, 18); ctx.lineTo(-18, -18); ctx.lineTo(18, -18); ctx.lineTo(36, 18);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(25, 22, 20, 0.32)";
+    ctx.beginPath(); ctx.arc(0, 18, 12, Math.PI, 0); ctx.fill(); ctx.stroke();
+
+  } else if (lm.kind === "totem" || lm.kind === "lake" || lm.kind === "valley" || lm.kind === "pavilion") {
+    // 秘境/水榭/谷地
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 42, 18, 0, 0, Math.PI * 2);
+    ctx.fillStyle = lm.kind === "lake" ? accentBlue : inkSoft;
+    ctx.fill(); ctx.stroke();
+    if (lm.kind === "pavilion") {
+      ctx.beginPath(); ctx.moveTo(-22, -6); ctx.lineTo(0, -24); ctx.lineTo(22, -6); ctx.closePath();
+      ctx.fillStyle = inkSoft; ctx.fill(); ctx.stroke();
+    } else if (lm.kind === "totem") {
+      ctx.strokeStyle = "rgba(90, 24, 154, 0.35)";
+      ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(0, -22); ctx.moveTo(-12, -12); ctx.lineTo(12, -12); ctx.stroke();
+    }
+
+  } else if (lm.kind === "island") {
+    // 海外諸島：海浪環繞島礁與小島轮廓
+    ctx.strokeStyle = accentBlue;
+    ctx.beginPath(); ctx.ellipse(0, 4, 48, 22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(120, 145, 95, 0.22)";
+    ctx.strokeStyle = ink;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 34, 14, -0.15, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6, 2); ctx.lineTo(-4, -16); ctx.lineTo(10, -10); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+
+  // 地標名牌底條與水墨字樣
+  ctx.font = "bold 12px 'Microsoft JhengHei', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(232, 223, 200, 0.72)";
+  const textW = ctx.measureText(lm.name).width + 10;
+  ctx.fillRect(-textW / 2, 23, textW, 16);
+  ctx.fillStyle = "rgba(35, 28, 22, 0.65)";
+  ctx.fillText(lm.name, 0, 35);
+  ctx.restore();
+}
+
 function renderBattle() {
   const p = gameState.player;
   const cx = canvas.width / 2;
@@ -3194,49 +3828,11 @@ function renderBattle() {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
   }
 
-  // 低對比水墨地標（幫助辨識位置，不擋路、不搶怪物與陷阱焦點）
-  const originPos = getWrappedScreenPos(0, 0);
-  ctx.save();
-  ctx.translate(originPos.sx, originPos.sy);
-  ctx.strokeStyle = "rgba(70, 58, 44, 0.18)";
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(0, 0, 95, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = "rgba(70, 58, 44, 0.14)";
-  ctx.font = "bold 13px 'Microsoft JhengHei', sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("中州古道・原點", 0, -72);
-  ctx.restore();
-
-  const landmarks = [
-    { x: -450, y: -450, label: "北冥寒石", kind: "rock" },
-    { x: 450,  y: -450, label: "東籬竹影", kind: "bamboo" },
-    { x: -450, y: 450,  label: "西嶺殘碑", kind: "stele" },
-    { x: 450,  y: 450,  label: "南屏枯松", kind: "pine" }
-  ];
-  for (const lm of landmarks) {
+  // 金庸群俠傳精選大標水墨地標（依原圖方位配置於迴廊大世界）
+  for (const lm of LANDMARKS) {
     const lp = getWrappedScreenPos(lm.x, lm.y);
-    if (lp.sx < -140 || lp.sx > canvas.width + 140 || lp.sy < -140 || lp.sy > canvas.height + 140) continue;
-    ctx.save();
-    ctx.translate(lp.sx, lp.sy);
-    ctx.fillStyle = "rgba(65, 58, 48, 0.16)";
-    ctx.strokeStyle = "rgba(65, 58, 48, 0.18)";
-    ctx.lineWidth = 1.5;
-    if (lm.kind === "rock") {
-      ctx.beginPath(); ctx.ellipse(0, 0, 34, 18, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else if (lm.kind === "bamboo") {
-      ctx.beginPath(); ctx.moveTo(-12, 22); ctx.lineTo(-10, -24); ctx.moveTo(10, 24); ctx.lineTo(12, -20); ctx.stroke();
-    } else if (lm.kind === "stele") {
-      ctx.fillRect(-10, -22, 20, 30); ctx.strokeRect(-10, -22, 20, 30);
-    } else {
-      ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(0, -16); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(0, -20, 26, 9, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = "rgba(65, 58, 48, 0.22)";
-    ctx.font = "bold 11px 'Microsoft JhengHei', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(lm.label, 0, 34);
-    ctx.restore();
+    if (lp.sx < -160 || lp.sx > canvas.width + 160 || lp.sy < -160 || lp.sy > canvas.height + 160) continue;
+    drawInkLandmark(lp.sx, lp.sy, lm, gameState.time);
   }
 
   // 水墨迴廊結界線
